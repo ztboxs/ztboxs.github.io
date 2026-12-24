@@ -6,12 +6,10 @@ import * as THREE from "three"
 import { SmokeMaterial } from "./daylight"
 import { paint } from "./parts"
 import { castleAt } from "./places"
-import { weathered } from "./weathered"
+import { LITE, weathered } from "./weathered"
 
 type Vec3 = [number, number, number]
 
-// Phones and tablets get a lighter cut of the same model.
-const LITE = matchMedia("(max-width: 767px), (pointer: coarse)").matches
 const MODEL_URL = LITE ? "/models/castle-lite.glb" : "/models/castle.glb"
 
 // The walking castle is a downloaded model (cadnav.com, credited in

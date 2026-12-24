@@ -44,9 +44,16 @@ diffuseColor.rgb *= 1.0 + smoothstep(0.55, 1.0, edge) * 0.22 * open;
 diffuseColor.rgb *= mix(vec3(0.2, 0.15, 0.13), vec3(1.0), smoothstep(0.02, 0.72, open));
 `
 
+// Phones and tablets get lighter models and skip the bump maps.
+export const LITE = matchMedia("(max-width: 767px), (pointer: coarse)").matches
+
 export function weathered(
   source: THREE.MeshStandardMaterial,
-  { rust, relief }: { rust: number; relief: boolean }
+  {
+    rust,
+    relief,
+    lamps,
+  }: { rust: number; relief: boolean; lamps?: THREE.Color }
 ) {
   const material = new THREE.MeshStandardMaterial({
     map: source.map,
@@ -58,7 +65,10 @@ export function weathered(
     // The textures double as their own relief: dark is low.
     bumpMap: relief ? source.map : null,
     bumpScale: 1.3,
+    // Windows painted into the texture; `lamps` is their colour after dark.
+    emissiveMap: lamps ? source.emissiveMap : null,
   })
+  if (lamps && source.emissiveMap) material.emissive = lamps
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uRust = { value: rust }
     shader.vertexShader = shader.vertexShader

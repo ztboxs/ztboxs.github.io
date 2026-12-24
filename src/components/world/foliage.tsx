@@ -8,6 +8,7 @@ import {
   noise2,
   places,
   seeded,
+  shoreOffset,
   terrainHeight,
   terrainSlope,
 } from "./terrain-shape"
@@ -80,6 +81,7 @@ export function Grass({ count = 26000 }: { count?: number }) {
       const h = terrainHeight(x, z)
       const slope = terrainSlope(x, z)
       if (h < 0.5 || slope > 1) continue
+      if (Math.abs(shoreOffset(x, z)) < 3) continue
       // Grass grows in tufts and drifts, leaving bare patches between.
       const patch =
         noise2(x * 0.18 + 11, z * 0.18) + noise2(x * 0.6, z * 0.6) * 0.35

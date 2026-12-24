@@ -15,7 +15,7 @@ export const doorPlaces: Record<
   { marker: THREE.Vector3; camera: THREE.Vector3; target: THREE.Vector3 }
 > = {
   harbor: {
-    marker: ground(places.harbor, 4.2),
+    marker: ground(places.harbor, 7.6),
     camera: new THREE.Vector3(37, 11, -25),
     target: new THREE.Vector3(places.harbor.x + 3, 1, places.harbor.z - 1),
   },

@@ -14,7 +14,7 @@ import { Ornament } from "@/components/magic/ornament"
 import { Reveal } from "@/components/magic/reveal"
 import { Section } from "@/components/site/section"
 import { Button } from "@/components/ui/button"
-import { credits, ornaments } from "@/content/art"
+import { credits, modelCredits, ornaments } from "@/content/art"
 import { contact, profile } from "@/content/site"
 
 const burst = Array.from({ length: 10 }, (_, i) => {
@@ -92,10 +92,43 @@ export function Contact() {
             {credits.map((line) => (
               <li key={line}>{line}</li>
             ))}
+            <li>
+              {modelCredits.intro}{" "}
+              <CreditLink href={modelCredits.license.href}>
+                {modelCredits.license.label}
+              </CreditLink>
+              ：
+              {modelCredits.models.map(({ title, author, href }, i) => (
+                <span key={href}>
+                  {i > 0 && "、"}
+                  <CreditLink href={href}>{title}</CreditLink>（{author}）
+                </span>
+              ))}
+              。
+            </li>
           </ul>
         </footer>
       </div>
     </Section>
+  )
+}
+
+function CreditLink({
+  href,
+  children,
+}: {
+  href: string
+  children: React.ReactNode
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="underline underline-offset-2 hover:text-foreground"
+    >
+      {children}
+    </a>
   )
 }
 

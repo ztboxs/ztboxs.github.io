@@ -3,7 +3,13 @@ import { useFrame } from "@react-three/fiber"
 import { useLayoutEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 
-import { places, seeded, terrainHeight, terrainSlope } from "./terrain-shape"
+import {
+  places,
+  seeded,
+  shoreOffset,
+  terrainHeight,
+  terrainSlope,
+} from "./terrain-shape"
 
 // Trees and bushes from Quaternius' Stylized Nature MegaKit (CC0), packed
 // into one file. Leaf vertex colours are data: r is how open that leaf is to
@@ -40,9 +46,9 @@ const groves: {
   plant: Partial<Record<Kind, number>>
 }[] = [
   { at: [-21, -3], radius: 5, plant: { oak: 4, sapling: 3, bush: 5 } },
-  { at: [3, -21], radius: 5, plant: { oak: 4, sapling: 3, bush: 5 } },
+  { at: [0, -21], radius: 5, plant: { oak: 4, sapling: 3, bush: 5 } },
   { at: [-12, -16], radius: 10, plant: { pine: 9, bush: 3 } },
-  { at: [22, 4], radius: 3, plant: { oak: 1, sapling: 2, bush: 4 } },
+  { at: [20, 7], radius: 2, plant: { bush: 3 } },
   { at: [2, 22], radius: 3.5, plant: { oak: 2, sapling: 1, bush: 4 } },
   { at: [-22, 7], radius: 3, plant: { oak: 1, sapling: 1, bush: 3 } },
   { at: [18, 9], radius: 2.2, plant: { bush: 4 } },
@@ -56,7 +62,6 @@ const spacing: Record<Kind, number> = {
   bush: 0.7,
 }
 const keepClear = [
-  { at: places.harbor, radius: 6.5 },
   { at: places.meadow, radius: 7 },
   { at: places.lookout, radius: 3.2 },
   // The night door's view up to the telescope.
@@ -79,6 +84,7 @@ function plant() {
         const z = grove.at[1] + Math.sin(a) * r
         const h = terrainHeight(x, z)
         const room = spacing[kind]
+        if (Math.abs(shoreOffset(x, z)) < 5.5) continue
         if (h < 0.7 || terrainSlope(x, z) > 1.3) continue
         if (
           keepClear.some((c) => Math.hypot(x - c.at.x, z - c.at.z) < c.radius)

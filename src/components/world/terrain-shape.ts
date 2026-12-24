@@ -33,6 +33,63 @@ export const CASTLE_LOOP_RADIUS = 8
 
 const smoothstep = THREE.MathUtils.smoothstep
 
+// The harbour town's street follows this line along the bay: houses on the
+// land side, a stone quay on the other. The quay itself is modelled from the
+// same points (town.mjs), so rebuild public/models/town*.glb if they change.
+const SHORE = [
+  [23.4, 1.6],
+  [21.5, -0.8],
+  [18.9, -3.7],
+  [16.6, -7.2],
+  [14.4, -10.9],
+  [12.3, -14.7],
+  [9.2, -18],
+]
+export const shore = new THREE.CatmullRomCurve3(
+  SHORE.map(([x, z]) => new THREE.Vector3(x, 0, z))
+)
+export const QUAY_HEIGHT = 1
+
+// Which way the water lies from a point t (0 to 1) along the street.
+export function seaward(t: number) {
+  const along = shore.getTangentAt(t)
+  return new THREE.Vector3(-along.z, 0, along.x)
+}
+
+const shoreSamples = Array.from({ length: 41 }, (_, i) => ({
+  at: shore.getPointAt(i / 40),
+  out: seaward(i / 40),
+}))
+
+// How far (x, z) lies beyond the nearer end of the street, 0 alongside it.
+function pastStreet(x: number, z: number) {
+  const before = shore.points[0]
+  const after = shore.points[shore.points.length - 1]
+  const start = shoreSamples[0].out
+  const end = shoreSamples[shoreSamples.length - 1].out
+  return Math.max(
+    0,
+    -((x - before.x) * start.z - (z - before.z) * start.x),
+    (x - after.x) * end.z - (z - after.z) * end.x
+  )
+}
+
+// Distance from the street's line, positive towards the water.
+export function shoreOffset(x: number, z: number) {
+  let best = Infinity
+  let side = 1
+  for (const { at, out } of shoreSamples) {
+    const dx = x - at.x
+    const dz = z - at.z
+    const d = dx * dx + dz * dz
+    if (d < best) {
+      best = d
+      side = dx * out.x + dz * out.z < 0 ? -1 : 1
+    }
+  }
+  return Math.sqrt(best) * side
+}
+
 function bump(x: number, z: number, cx: number, cz: number, radius: number) {
   const d2 = ((x - cx) ** 2 + (z - cz) ** 2) / (radius * radius)
   return Math.exp(-d2)
@@ -58,6 +115,20 @@ export function terrainHeight(x: number, z: number) {
   h = THREE.MathUtils.lerp(h, 1.8 + rolling * 0.2, centre * 0.8)
   // A bay where the harbour's jetty runs into the water.
   h -= bump(x, z, places.harbor.x + 3, places.harbor.z - 1, 6) * 2.6
+  // Level ground under the town, dropping straight into the water at the quay.
+  const natural = h
+  const offset = shoreOffset(x, z)
+  if (offset < 0) {
+    const level = 1 - smoothstep(-offset, 3.2, 6)
+    h = THREE.MathUtils.lerp(h, QUAY_HEIGHT - 0.12, level)
+  } else if (offset < 7) {
+    const quay = 1 - smoothstep(offset, 2.2, 2.7)
+    const deep = Math.min(h, -1.2)
+    h = THREE.MathUtils.lerp(h, deep, 1 - smoothstep(offset, 4, 7))
+    h = THREE.MathUtils.lerp(h, QUAY_HEIGHT - 0.12, quay)
+  }
+  // Past either end of the street the shore goes back to its own shape.
+  h = THREE.MathUtils.lerp(h, natural, smoothstep(pastStreet(x, z), 0.2, 3.5))
   return h
 }
 
