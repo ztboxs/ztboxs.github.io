@@ -68,7 +68,7 @@ function Controls() {
           transition={{ delay: 0.4 }}
         >
           按 W A S D 走路，按住 Shift
-          跑，拖动鼠标看四周。点一下地面，也会走过去。
+          跑，拖动鼠标看四周，往上拖就能抬头。点一下地面，也会走过去。
         </motion.p>
       )}
     </AnimatePresence>

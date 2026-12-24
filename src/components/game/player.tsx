@@ -45,8 +45,14 @@ const START_YAW = Math.atan2(inland.x, inland.z)
 const EYES = 0.4
 const CLOSEST = 1.6
 const FARTHEST = 9
+// How far the view tips, measured from straight down. The camera itself goes no
+// lower than LEVEL, or it would be in the ground; past that it stays where it
+// is and only the view lifts, nearly to straight overhead.
+const LOOK_DOWN = 0.35
+const LEVEL = 1.62
+const LOOK_UP = Math.PI / 2 + 1.3
 
-const { damp, clamp } = THREE.MathUtils
+const { damp, clamp, smoothstep } = THREE.MathUtils
 
 // Someone to walk the island as: keys or a click on the ground to walk, drag
 // to look round, the wheel to come closer.
@@ -72,7 +78,8 @@ export function Player({
   const safe = useRef({ at: landing.clone(), next: 0 })
   const dragging = useRef(false)
   const lastDrag = useRef(-Infinity)
-  const tilt = useRef(1.4)
+  // Where the visitor wants to look, and where the view has got to.
+  const tilt = useRef({ wanted: 1.5, now: 1.5 })
   const eyes = useRef(landing.y + EYES)
   // Where to go and how fast, set for every picture and used by every step of
   // the physics.
@@ -104,6 +111,38 @@ export function Player({
       false
     )
   }, [blockers])
+
+  // Dragging up and down tips the view. Going round is left to the controls.
+  useEffect(() => {
+    let last: number | null = null
+    const down = (event: PointerEvent) => {
+      if (event.button !== 1) last = event.clientY
+    }
+    const move = (event: PointerEvent) => {
+      if (last === null) return
+      const turn =
+        ((last - event.clientY) / canvas.clientHeight) * Math.PI * 1.4
+      last = event.clientY
+      tilt.current.wanted = clamp(
+        tilt.current.wanted + turn,
+        LOOK_DOWN,
+        LOOK_UP
+      )
+    }
+    const up = () => (last = null)
+    canvas.addEventListener("pointerdown", down)
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", up)
+    window.addEventListener("pointercancel", up)
+    window.addEventListener("blur", up)
+    return () => {
+      canvas.removeEventListener("pointerdown", down)
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", up)
+      window.removeEventListener("pointercancel", up)
+      window.removeEventListener("blur", up)
+    }
+  }, [canvas])
 
   // A press that didn't turn into a drag picks a spot to walk to.
   useEffect(() => {
@@ -299,11 +338,15 @@ export function Player({
       const behind = Math.atan2(-v.x, -v.z)
       const off = behind - controls.azimuthAngle
       controls.rotate(Math.sin(off) * 0.8 * clamp(delta, 0, 0.05), 0, false)
+      // Nobody walks for long with their head thrown back.
+      const { wanted } = tilt.current
+      if (wanted > LEVEL) tilt.current.wanted = damp(wanted, LEVEL, 0.9, delta)
     }
     // On a hillside the camera climbs over the slope behind the apprentice,
     // and comes back down to where the visitor had it once there is room.
-    if (dragging.current) tilt.current = controls.polarAngle
-    let clear = tilt.current
+    const view = tilt.current
+    view.now = damp(view.now, view.wanted, 18, delta)
+    let clear = Math.min(view.now, LEVEL)
     for (const share of [0.3, 0.6, 1]) {
       const reach = controls.distance * share + 0.3
       const hill = terrainHeight(
@@ -314,7 +357,7 @@ export function Player({
       clear = Math.min(clear, Math.PI / 2 - Math.atan2(over, reach))
     }
     controls.rotatePolarTo(
-      damp(controls.polarAngle, Math.max(0.35, clear), 7, delta),
+      damp(controls.polarAngle, Math.max(LOOK_DOWN, clear), 7, delta),
       false
     )
     // Squeezed up against a wall, look out from the apprentice's own eyes
@@ -325,6 +368,15 @@ export function Player({
     figure.current.visible = near > 0.85
   }, -2)
 
+  // Once the controls have placed the camera, lift the view the rest of the way.
+  useFrame(() => {
+    const controls = rig.current
+    if (!controls) return
+    const { now } = tilt.current
+    const lift = (now - controls.polarAngle) * smoothstep(now, 1.5, 1.8)
+    if (lift > 0) camera.rotateX(lift)
+  }, -0.5)
+
   return (
     <>
       <CameraControls
@@ -332,8 +384,9 @@ export function Player({
         makeDefault
         minDistance={CLOSEST}
         maxDistance={FARTHEST}
-        minPolarAngle={0.35}
-        maxPolarAngle={1.62}
+        minPolarAngle={LOOK_DOWN}
+        maxPolarAngle={LEVEL}
+        polarRotateSpeed={0}
         dollySpeed={0.5}
         smoothTime={0.18}
         draggingSmoothTime={0.06}
