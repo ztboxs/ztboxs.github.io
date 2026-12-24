@@ -65,8 +65,9 @@ const gable = (() => {
   return geometry
 })()
 
-// A little half-timbered house: plaster walls, a steep gable roof with
-// overhanging eaves, and windows that light up after dark.
+// A little half-timbered house: a stone footing, plaster walls with dark
+// corner posts, a steep gable roof with overhanging eaves, a door, and
+// windows with sills.
 export function Cottage({
   position,
   size,
@@ -79,40 +80,95 @@ export function Cottage({
   roof?: THREE.Material
 }) {
   const [w, h, d] = size
-  const windows: [number, number, number][] = [
-    [-w * 0.22, 0.05, d / 2 + 0.01],
-    [w * 0.22, 0.05, d / 2 + 0.01],
-    [0, 0.05, -d / 2 - 0.01],
+  const fine = Math.min(w, h, d) < 1.2
+  const windows: [number, number, number, number][] = [
+    [-w * 0.26, h * 0.08, d / 2, 0],
+    [w * 0.26, h * 0.08, d / 2, 0],
+    [0, h * 0.08, -d / 2, Math.PI],
+    [w / 2, h * 0.08, 0, Math.PI / 2],
   ]
+  const post = Math.min(w, d) * 0.07
   return (
     <group position={position} rotation-y={rotation}>
       <Part material={paint.plaster}>
         <boxGeometry args={size} />
       </Part>
-      {/* Dark timber framing along the eaves line. */}
+      <Part
+        material={paint.stone}
+        position={[0, -h / 2 + h * 0.08, 0]}
+        outline={1.2}
+      >
+        <boxGeometry args={[w + 0.06, h * 0.16, d + 0.06]} />
+      </Part>
+      {/* Dark timber: the eaves beam and the four corner posts. */}
       <Part
         material={paint.woodDark}
         position={[0, h / 2 - 0.04, 0]}
         outline={0}
       >
-        <boxGeometry args={[w + 0.02, 0.08, d + 0.02]} />
+        <boxGeometry args={[w + 0.03, 0.08, d + 0.03]} />
       </Part>
+      {[
+        [1, 1],
+        [1, -1],
+        [-1, 1],
+        [-1, -1],
+      ].map(([sx, sz]) => (
+        <Part
+          key={`${sx}${sz}`}
+          material={paint.woodDark}
+          position={[(sx * w) / 2, 0, (sz * d) / 2]}
+          outline={0}
+        >
+          <boxGeometry args={[post, h, post]} />
+        </Part>
+      ))}
       <Part
         material={roof}
         geometry={gable}
         position={[0, h / 2, 0]}
         scale={[w * 1.25, h * 1.5, d * 1.18]}
       />
-      {windows.map((at) => (
-        <Part
-          key={at.join()}
-          material={paint.glass}
-          position={at}
-          outline={1.2}
-        >
-          <boxGeometry args={[w * 0.18, h * 0.3, 0.03]} />
-        </Part>
+      {/* Plaster gable ends: the roof's pitch, lower and a touch longer, so
+          the ends read as wall under a band of roof. */}
+      <Part
+        material={paint.plaster}
+        geometry={gable}
+        position={[0, h / 2, 0]}
+        scale={[w, h * 1.2, d * 1.2]}
+        outline={0}
+      />
+      {windows.map(([x, y, z, turn]) => (
+        <group key={`${x}${z}`} position={[x, y, z]} rotation-y={turn}>
+          <Part material={paint.glass} outline={fine ? 0.8 : 1.2}>
+            <boxGeometry args={[w * 0.17, h * 0.26, 0.03]} />
+          </Part>
+          <Part
+            material={paint.woodDark}
+            position={[0, -h * 0.15, 0.03]}
+            outline={0}
+          >
+            <boxGeometry args={[w * 0.23, h * 0.04, 0.07]} />
+          </Part>
+        </group>
       ))}
+      {/* The door, on the gable end, with a step. */}
+      <group position={[-w / 2, 0, 0]} rotation-y={-Math.PI / 2}>
+        <Part
+          material={paint.woodDark}
+          position={[0, -h * 0.17, 0.02]}
+          outline={fine ? 0.8 : 1.2}
+        >
+          <boxGeometry args={[d * 0.28, h * 0.5, 0.04]} />
+        </Part>
+        <Part
+          material={paint.stone}
+          position={[0, -h / 2 + 0.03, 0.08]}
+          outline={0.8}
+        >
+          <boxGeometry args={[d * 0.36, 0.06, 0.14]} />
+        </Part>
+      </group>
     </group>
   )
 }

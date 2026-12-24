@@ -27,5 +27,6 @@ export const ornaments = {
 export const credits = [
   "《哈尔的移动城堡》© 2004 Studio Ghibli · NDDMT。",
   "城堡、卡西法、门上的转盘和各处小插图是致敬这部电影的 AI 同人绘制，并非官方作品。",
+  "岛上城堡的 3D 模型来自 cadnav.com，本站做了减面、重新上色和动画。",
   "本站与吉卜力工作室没有任何关联。",
 ]

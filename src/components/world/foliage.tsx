@@ -72,7 +72,7 @@ function broadleaf(seed: number): TreeShape {
   const parts: THREE.BufferGeometry[] = []
   const blobs: Blob[] = []
 
-  const trunk = new THREE.CylinderGeometry(0.09, 0.2, height + size * 0.5, 7)
+  const trunk = new THREE.CylinderGeometry(0.09, 0.2, height + size * 0.5, 11)
   trunk.translate(0, (height + size * 0.5) / 2, 0)
   parts.push(paint(trunk.toNonIndexed(), () => new THREE.Color(palette.trunk)))
 
@@ -107,7 +107,7 @@ function poplar(seed: number): TreeShape {
   const height = 5.5 + random() * 2.5
   const width = 0.85 + random() * 0.25
   const crown = new THREE.Vector3(0, 1.1 + height / 2, 0)
-  const trunk = new THREE.CylinderGeometry(0.07, 0.14, 1.6, 6)
+  const trunk = new THREE.CylinderGeometry(0.07, 0.14, 1.6, 9)
   trunk.translate(0, 0.8, 0)
   const core = new THREE.IcosahedronGeometry(1, 3)
   core.scale(width * 0.7, height * 0.4, width * 0.7)

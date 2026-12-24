@@ -33,7 +33,7 @@ export const doorPlaces: Record<
 
 // The castle's shot, relative to where it stands: ahead of it and to the
 // outside of its walk, so it comes plodding toward the camera face first.
-export const CASTLE_MARKER_HEIGHT = 16.5
+export const CASTLE_MARKER_HEIGHT = 18.5
 export const castleShot = (castle: THREE.Vector3, yaw: number) => {
   const ahead = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw))
   const outward = castle.clone().setY(0).normalize()

@@ -117,6 +117,80 @@ function sail(
 const mainsail = sail([0, 0.05], [-1.55, 0.05], [0, 3.25], 0.24)
 const jib = sail([0.12, 0.2], [1.95, 0.1], [0.12, 3.0], 0.16)
 
+// A small boat's hull lying along x, bow at +x: round in section, pointed
+// at the bow and fuller at the stern, its deck edge sweeping up towards the
+// bow. Painted white above a red stripe and a blue bottom. Returns the
+// hull shell and the deck that closes it.
+function hull(length: number, beam: number, depth: number) {
+  const stations = 24
+  const around = 12
+  const halfBeam = (t: number) =>
+    (beam / 2) * (t > 0 ? 1 - t ** 1.6 : 1 - Math.abs(t) ** 2.6)
+  const sheer = (t: number) => 0.18 * t * t + 0.08 * t
+  const white = new THREE.Color("#f3ead6")
+  const stripe = new THREE.Color("#b5452f")
+  const bottom = new THREE.Color("#3f6f95")
+  const shell: number[] = []
+  const colours: number[] = []
+  const deck: number[] = []
+  for (let i = 0; i <= stations; i++) {
+    const t = (i / stations) * 2 - 1
+    const x = (t * length) / 2
+    const b = Math.max(halfBeam(t), 0.001)
+    const top = sheer(t)
+    const d = depth * (1 - 0.35 * t * t)
+    for (let j = 0; j <= around; j++) {
+      const a = (j / around - 0.5) * Math.PI
+      const y = top - d * Math.cos(a)
+      shell.push(x, y, b * Math.sin(a))
+      const below = top - y
+      const colour =
+        below > d * 0.62 ? bottom : below > d * 0.48 ? stripe : white
+      colours.push(colour.r, colour.g, colour.b)
+    }
+    deck.push(x, top - 0.04, -b * 0.96, x, top - 0.04, b * 0.96)
+  }
+  const index: number[] = []
+  for (let i = 0; i < stations; i++) {
+    for (let j = 0; j < around; j++) {
+      const a = i * (around + 1) + j
+      const c = a + around + 1
+      index.push(a, c, a + 1, a + 1, c, c + 1)
+    }
+  }
+  const shellGeometry = new THREE.BufferGeometry()
+  shellGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(shell, 3)
+  )
+  shellGeometry.setAttribute(
+    "color",
+    new THREE.Float32BufferAttribute(colours, 3)
+  )
+  shellGeometry.setIndex(index)
+  shellGeometry.computeVertexNormals()
+  const deckIndex: number[] = []
+  for (let i = 0; i < stations; i++) {
+    const a = i * 2
+    deckIndex.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
+  }
+  const deckGeometry = new THREE.BufferGeometry()
+  deckGeometry.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(deck, 3)
+  )
+  deckGeometry.setIndex(deckIndex)
+  deckGeometry.computeVertexNormals()
+  return { shell: shellGeometry, deck: deckGeometry }
+}
+
+const boatHull = hull(4.4, 1.7, 0.75)
+const hullPaint = paintedToon({
+  vertexColors: true,
+  brush: 0.06,
+  side: THREE.DoubleSide,
+})
+
 function Sailboat() {
   const boat = useRef<THREE.Group>(null)
   const mooring = JETTY_START.clone()
@@ -138,40 +212,11 @@ function Sailboat() {
   return (
     <group position={[mooring.x, 0, mooring.z]} rotation-y={JETTY_YAW}>
       <group ref={boat}>
-        {/* Hull: a bowl, white above a blue keel stripe. */}
-        <Part material={paint.plaster} scale={[2.3, 0.75, 0.85]}>
-          <sphereGeometry
-            args={[1, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]}
-          />
-        </Part>
-        <Part
-          material={paint.hullBlue}
-          position={[0, -0.18, 0]}
-          scale={[2.0, 0.55, 0.72]}
-          outline={0}
-        >
-          <sphereGeometry
-            args={[1, 20, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]}
-          />
-        </Part>
-        <Part
-          material={paint.wood}
-          position={[0, -0.05, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          scale={[2.2, 0.8, 1]}
-          outline={0}
-        >
-          <circleGeometry args={[1, 24]} />
-        </Part>
-        {/* The white gunwale around the deck. */}
-        <Part
-          material={paint.plaster}
-          position={[0, -0.02, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={[2.28, 0.84, 1]}
-          outline={1.2}
-        >
-          <torusGeometry args={[1, 0.05, 6, 32]} />
+        <Part material={hullPaint} geometry={boatHull.shell} />
+        <Part material={paint.wood} geometry={boatHull.deck} outline={0} />
+        {/* A small cabin roof behind the mast. */}
+        <Part material={paint.woodDark} position={[-0.75, 0.12, 0]}>
+          <boxGeometry args={[0.8, 0.25, 0.8]} />
         </Part>
         <Part material={paint.woodDark} position={[0.2, 1.8, 0]}>
           <cylinderGeometry args={[0.06, 0.07, 3.7, 6]} />
@@ -367,6 +412,41 @@ function Meadow() {
 // --- The lookout: a ring of flat stones on the hilltop with a brass
 // telescope and a signpost painted in the four door colours. ----------------
 
+// Flat stones laid in a rough ring round the hilltop, a few in the middle.
+const PAVING = (() => {
+  const random = seeded(7)
+  const stones: {
+    x: number
+    z: number
+    size: number
+    turn: number
+    lift: number
+  }[] = []
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2 + random() * 0.2
+    const r = 1.9 + random() * 0.5
+    stones.push({
+      x: Math.cos(a) * r,
+      z: Math.sin(a) * r,
+      size: 0.45 + random() * 0.2,
+      turn: random() * Math.PI,
+      lift: 0.02 + random() * 0.06,
+    })
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = random() * Math.PI * 2
+    const r = Math.sqrt(random()) * 1.4
+    stones.push({
+      x: Math.cos(a) * r,
+      z: Math.sin(a) * r,
+      size: 0.5 + random() * 0.25,
+      turn: random() * Math.PI,
+      lift: random() * 0.04,
+    })
+  }
+  return stones
+})()
+
 const SIGN_COLOURS = ["#3f6fd1", "#c4473a", "#4f9b4a", "#2a2b3a"]
 
 function Lookout() {
@@ -374,9 +454,18 @@ function Lookout() {
   const top = at(x, z)
   return (
     <group position={top}>
-      <Part material={paint.stone} position={[0, 0.05, 0]}>
-        <cylinderGeometry args={[2.6, 2.8, 0.35, 14]} />
-      </Part>
+      {PAVING.map(({ x, z, size, turn, lift }, i) => (
+        <Part
+          key={i}
+          material={paint.stone}
+          position={[x, lift, z]}
+          rotation={[0, turn, 0]}
+          scale={[size, 0.22, size * 0.8]}
+          outline={1.2}
+        >
+          <dodecahedronGeometry args={[1, 0]} />
+        </Part>
+      ))}
       {/* Telescope on a tripod, pointed at the sky. */}
       <group position={[0.8, 0.2, -0.4]}>
         {[0, 2.1, 4.2].map((angle) => (
@@ -390,13 +479,30 @@ function Lookout() {
             <cylinderGeometry args={[0.04, 0.05, 1.3, 5]} />
           </Part>
         ))}
-        <Part
-          material={paint.brass}
-          position={[0, 1.35, 0]}
-          rotation={[0.3, 0.4, 0.9]}
-        >
-          <cylinderGeometry args={[0.12, 0.18, 1.5, 10]} />
-        </Part>
+        <group position={[0, 1.3, 0]} rotation={[0.3, 0.4, 0.9]}>
+          <Part material={paint.brass}>
+            <cylinderGeometry args={[0.13, 0.11, 1.0, 14]} />
+          </Part>
+          <Part material={paint.brass} position={[0, -0.7, 0]}>
+            <cylinderGeometry args={[0.09, 0.08, 0.5, 12]} />
+          </Part>
+          <Part material={paint.ironDark} position={[0, -0.98, 0]} outline={1}>
+            <cylinderGeometry args={[0.05, 0.05, 0.1, 8]} />
+          </Part>
+          {[0.5, 0.05, -0.45].map((y) => (
+            <Part
+              key={y}
+              material={paint.ironDark}
+              position={[0, y, 0]}
+              outline={1}
+            >
+              <cylinderGeometry args={[0.15, 0.15, 0.07, 14]} />
+            </Part>
+          ))}
+          <Part material={paint.glass} position={[0, 0.54, 0]} outline={0}>
+            <cylinderGeometry args={[0.11, 0.11, 0.02, 14]} />
+          </Part>
+        </group>
       </group>
       {/* Signpost: one arm for each door. */}
       <group position={[-1.1, 0.2, 0.6]}>
