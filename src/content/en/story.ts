@@ -447,7 +447,7 @@ export const nextDay = {
   text: "You spent the whole night thinking what else to add to it.",
 }
 export const secondHello: Line[] = [
-  aunt("There you are. It’s good, it’s good, but."),
+  aunt("There you are. Well, it’s good and all."),
   me("How many times did you use it last night?"),
   aunt("Well. Twice."),
   ashi("I said forty-one things."),
