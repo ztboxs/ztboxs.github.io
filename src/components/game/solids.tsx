@@ -44,7 +44,7 @@ import {
   barSpot,
   berthYaw,
   boxSpot,
-  fanSeat,
+  clothPile,
   gifts,
   rigSpot,
   ROOM,
@@ -55,6 +55,7 @@ import {
   yard,
 } from "./places"
 import { stage } from "./stage"
+import { fanAt, hostAt, lanAt } from "./whereabouts"
 
 // Everything the apprentice can stand on or bump into. None of it is drawn.
 // `blockers` collects plain meshes that also keep the camera from passing
@@ -519,8 +520,6 @@ function Later() {
     ),
   ]
   if (reached("fog", step)) {
-    if (!between("offers", "free", step) && !aboard.includes("fan"))
-      solids.push(round("fan", fanSeat, 0.28))
     solids.push(
       block("box", boxSpot, [0.32, 0.6, 0.27], berthYaw),
       block("rig", rigSpot, [0.27, 0.6, 0.32], berthYaw)
@@ -533,6 +532,9 @@ function Later() {
       [2, 1.1, 0.15],
     ])
       solids.push(round(`vat${i}`, yard.at(x, 0, z), 0.38))
+    solids.push(
+      block("cloth", clothPile.position, [0.47, 0.35, 0.22], clothPile.yaw)
+    )
     solids.push(block("wall", wallSpot.position, [1, 0.9, 0.12], wallSpot.yaw))
   }
   if (between("show", "climb", step))
@@ -545,6 +547,13 @@ function Later() {
       block("boiler", gifts.fan.position, [0.85, 0.7, 0.55], gifts.fan.yaw),
       block("pipe", gifts.lan.position, [1.9, 0.27, 0.28], gifts.lan.yaw)
     )
+  // Nobody can be walked through. Those sitting in a boat are out of reach.
+  for (const [who, at] of Object.entries({
+    fan: step === "drive" ? null : fanAt(step, aboard),
+    lan: lanAt(step, aboard),
+    host: hostAt(step, aboard),
+  }))
+    if (at) solids.push(round(`${who}-${at.yaw}`, at.position, 0.26))
   // Remade whenever something comes or goes.
   return (
     <RigidBody

@@ -5,13 +5,14 @@ import * as THREE from "three"
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js"
 
 import type { Speaker } from "@/content/story"
-import { between, reached, useGameStore } from "@/stores/game-store"
+import { Arriving } from "@/components/world/arriving"
+import { useGameStore } from "@/stores/game-store"
 
 import { lit } from "./apprentice"
-import { cloth, folds, standBy } from "./aunt"
-import { berthYaw, fanSeat, gifts, theatre, waiting, yard } from "./places"
+import { cloth, folds, legs } from "./aunt"
 import { stage } from "./stage"
 import { Thing } from "./things"
+import { fanAt, hostAt, lanAt, type Place } from "./whereabouts"
 
 // The other three people on the island, from the same free packs (people.mjs).
 const SCALE = 0.6
@@ -22,8 +23,6 @@ const MODELS = {
   host: "/models/host.glb",
 }
 Object.values(MODELS).forEach((url) => useGLTF.preload(url, false, true))
-
-type Place = { position: THREE.Vector3; yaw: number; seated?: boolean }
 
 function Person({
   who,
@@ -40,7 +39,13 @@ function Person({
   hand?: ReactNode
 }) {
   const { scene, animations } = useGLTF(MODELS[who], false, true)
-  const { model, mixer, actions, bones } = useMemo(() => {
+  const {
+    model,
+    mixer,
+    actions,
+    bones,
+    still: together,
+  } = useMemo(() => {
     const model = clone(scene)
     model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return
@@ -68,6 +73,7 @@ function Person({
         head: model.getObjectByName("Head")!,
         hand: model.getObjectByName("hand_r")!,
       },
+      still: legs(model),
     }
   }, [scene, animations])
   useEffect(() => {
@@ -89,6 +95,7 @@ function Person({
         action === moving ? p.talk : action === still ? 1 - p.talk : 0
       )
     mixer.update(delta)
+    if (hips) together()
     // Turning towards whoever has come: all of someone standing, only the
     // head of someone sitting.
     const at = stage.castle.pose?.at ?? stage.hero.at
@@ -162,7 +169,9 @@ function HeldMug() {
   })
   return (
     <group ref={ref} position={[0, 0.09, 0.05]} scale={1 / SCALE}>
-      <Thing name="mug" />
+      <Arriving>
+        <Thing name="mug" />
+      </Arriving>
     </group>
   )
 }
@@ -173,24 +182,7 @@ const mug = <HeldMug />
 function Fan() {
   const step = useGameStore((state) => state.step)
   const aboard = useGameStore((state) => state.aboard)
-  const place: Place | null = !reached("fog", step)
-    ? null
-    : between("offers", "drive", step)
-      ? {
-          position: standBy(gifts.fan.position, gifts.fan.yaw, 1.05, 0.75),
-          yaw: gifts.fan.yaw,
-        }
-      : step === "drive"
-        ? aboard.includes("fan")
-          ? null
-          : {
-              position: waiting.fan.clone().setY(0.12),
-              yaw: Math.PI,
-              seated: true,
-            }
-        : step === "free" && aboard.includes("fan")
-          ? null
-          : { position: fanSeat, yaw: berthYaw + 0.55, seated: true }
+  const place = useMemo(() => fanAt(step, aboard), [step, aboard])
   if (!place) return null
   return <Person who="fan" place={place} head={cap} hand={mug} />
 }
@@ -238,34 +230,16 @@ const dress = (
 function Lan() {
   const step = useGameStore((state) => state.step)
   const aboard = useGameStore((state) => state.aboard)
-  if (!reached("wind", step)) return null
-  if ((step === "drive" || step === "free") && aboard.includes("lan"))
-    return null
-  const place: Place =
-    step === "lamp" || step === "gone"
-      ? { position: theatre.at(2, 0, 2), yaw: theatre.yaw - 1.2 }
-      : between("offers", "drive", step)
-        ? {
-            position: standBy(gifts.lan.position, gifts.lan.yaw, 0.7, 0.8),
-            yaw: gifts.lan.yaw,
-          }
-        : step === "drive"
-          ? { position: waiting.lan, yaw: 2.4 }
-          : { position: yard.at(0.1, 0, 1.2), yaw: yard.yaw }
+  const place = useMemo(() => lanAt(step, aboard), [step, aboard])
+  if (!place) return null
   return <Person who="lan" place={place} hips={dress} />
 }
 
 // --- 班主. ----------------------------------------------------------------------------
 function Host() {
   const step = useGameStore((state) => state.step)
-  const place = useMemo(
-    () =>
-      step === "boats"
-        ? { position: yard.at(-2.2, 0, 3.1), yaw: yard.yaw + 1.4 }
-        : { position: theatre.at(-1.9, 0, 0.7), yaw: theatre.yaw },
-    [step]
-  )
-  if (step !== "boats" && step !== "show") return null
+  const place = useMemo(() => hostAt(step, []), [step])
+  if (!place) return null
   return <Person who="host" place={place} />
 }
 

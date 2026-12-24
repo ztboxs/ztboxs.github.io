@@ -1,24 +1,38 @@
 import { create } from "zustand"
 
-import type { DoorId } from "@/content/site"
+import { doorAt, type DoorId } from "@/content/site"
 
 type WorldState = {
   // "world" is the explorable island, "read" the plain page with every word.
   mode: "world" | "read"
+  // The island is being played on instead of looked at. The address says so.
+  playing: boolean
   // The door whose place the camera has flown to and whose page is open.
   focus: DoorId | null
-  // The opening title card, shown until the visitor starts exploring.
+  // The opening page beside the island. Folding it away leaves the view.
   intro: boolean
   setMode: (mode: WorldState["mode"]) => void
   setFocus: (door: DoorId | null) => void
   dismissIntro: () => void
+  startGame: () => void
 }
+
+export const gameInAddress = () =>
+  new URLSearchParams(location.search).has("game")
+
+// An address that names a door opens it straight away.
+const linked = doorAt(location.hash)?.id ?? null
 
 export const useWorldStore = create<WorldState>()((set) => ({
   mode: "world",
-  focus: null,
-  intro: true,
+  playing: gameInAddress(),
+  focus: linked,
+  intro: !linked,
   setMode: (mode) => set({ mode, focus: null }),
   setFocus: (focus) => set(focus ? { focus, intro: false } : { focus }),
   dismissIntro: () => set({ intro: false }),
+  startGame: () => {
+    history.pushState(null, "", "/?game=1")
+    set({ playing: true, focus: null })
+  },
 }))

@@ -40,6 +40,7 @@ import {
   fade,
   go,
   high,
+  justEnded,
   pressing,
   press,
   release,
@@ -50,6 +51,7 @@ import {
 import { ask, curtain, flash, murmur, tell, until, wait } from "./script"
 import { play } from "./sound"
 import { type Shot, stage } from "./stage"
+import { hostAt, lanAt } from "./whereabouts"
 
 // 第二章 to 第五章, told the same way as the first.
 
@@ -464,6 +466,7 @@ const askBoats = () =>
     toYard()
     shot(beachShot.from, beachShot.to)
     await wait(1.6)
+    await tell(story.firstBoat)
     await tell(story.boats[kite].slice(0, 1))
     shot(lanShot.from, lanShot.to)
     await tell(story.boats[kite].slice(1))
@@ -472,6 +475,8 @@ const askBoats = () =>
       await fade(() => game.set({ kite: "plain" }))
       await tell(story.boatsAgain.slice(1))
     }
+    // Round to where the 班主 has come up.
+    shot(yard.at(1.9, 1.35, 5.4), yard.at(-1.1, 0.7, 2.4))
     await tell(story.hostHello)
     const { title, text } = story.showNight
     await curtain(title, text, () => {
@@ -487,11 +492,13 @@ const seatsShot: Shot = {
 }
 const putOnShow = () =>
   scene(async () => {
-    stand(
-      theatre.at(-1.1, 0, -1.6),
-      theatre.at(1.75, 0, 0.5),
-      theatre.at(0, 0, 4)
-    )
+    // Backstage at once: the 班主 and the stage leave no way through.
+    await fade(() => {
+      const behind = theatre.at(-1.1, 0, -1.6)
+      stage.hero.warp = behind.clone()
+      stand(behind, theatre.at(1.75, 0, 0.5), theatre.at(0, 0, 4))
+      shot(seatsShot.from, seatsShot.to, true)
+    })
     stage.show.lamp = 1
     shot(seatsShot.from, seatsShot.to)
     lamp(theatre.at(0, 1.2, 1.4), 2.4, "#ffc98a", 7)
@@ -538,6 +545,12 @@ const lampOff = () =>
     go("gone")
     game.set({ ended: true })
   })
+
+// She stays by the stage until the next chapter.
+function besideStage() {
+  stand(theatre.at(1, 0, 3.1), theatre.at(0.3, 0, 2.6), theatre.at(2, 0, 2))
+  shot(theatre.at(3.3, 1.35, 4.3), theatre.at(1.45, 0.75, 2.5))
+}
 
 // --- 第四章 山顶。 -------------------------------------------------------------
 
@@ -797,7 +810,7 @@ const drive = () => scene(setOut)
 async function setOut() {
   const { castle } = stage
   const { goals } = story.drive
-  game.set({ aboard: [], line: null })
+  game.set({ line: null })
   castle.lit = 1
   castle.smoke = 1
   startDriving()
@@ -805,7 +818,8 @@ async function setOut() {
   const goal = (text: string) => {
     if (game.get().goal !== text) game.set({ goal: text })
   }
-  const met = new Set<string>()
+  // Those who came aboard before the page was loaded again stay.
+  const met = new Set<string>(game.get().aboard)
   const { at } = castlePose()
   const from = (x: number, z: number) => Math.hypot(at.x - x, at.z - z)
   game.set({ driving: true })
@@ -903,6 +917,7 @@ async function arrival() {
   await tell(story.last.slice(0, 1))
   shot(by(20, 5, 5), by(0, 0, 7.5))
   await tell(story.last.slice(1, 4))
+  await tell(story.lastWords)
   if (game.get().pages.length === story.logPages.length)
     await tell(story.lastOld)
   shot(by(-26, 6, 10), by(16, 0, 6))
@@ -936,7 +951,8 @@ const openings: Partial<Record<Step, { title: string; text: string }>> = {
 }
 export const goOn = () => {
   const next = chapterEnds[game.get().step]
-  if (!next || game.get().busy) return
+  // Nor for whoever is still pressing Enter to read on.
+  if (!next || game.get().busy || justEnded()) return
   const { title, text } = openings[next]!
   game.set({ ended: false })
   void scene(async () => {
@@ -971,7 +987,7 @@ export function resume(step: Step) {
 
 // Where Q turns the view.
 export function aimed(step: Step): THREE.Vector3 | null {
-  if (step === "fog") return null
+  if (step === "fog") return ropeHeard ? wayToFan() : rope
   if (step === "gears" || step === "sight") return fanSeat
   if (step === "tags") {
     const left = stage.tags.filter((tag) => !tag.caught)
@@ -979,7 +995,8 @@ export function aimed(step: Step): THREE.Vector3 | null {
     return left[0]?.at ?? yard.position
   }
   if (step === "words") return wallSpot.position
-  if (step === "show" || step === "lamp") return high(theatre.position, 1)
+  if (step === "show") return high(hostAt(step, [])!.position, 1)
+  if (step === "lamp") return high(lastLamp, 0.6)
   if (between("wind", "gone", step)) return high(yard.position, 1)
   if (between("climb", "round", step)) return high(telescope, 1)
   if (step === "offers")
@@ -1039,7 +1056,7 @@ export function* laterOffers(step: Step): Generator<Offer> {
   const lan = (act: () => unknown, aside = false): Offer => ({
     id: "lan",
     label: say.lan,
-    at: lanSpot,
+    at: lanAt(step, aboard)?.position ?? lanSpot,
     radius: 2.4,
     aside,
     act,
@@ -1059,13 +1076,18 @@ export function* laterOffers(step: Step): Generator<Offer> {
     between("gone", "offers", step) ||
     (step === "free" && !aboard.includes("lan"))
   )
-    yield lan(chat(story.lanIdle, toYard), true)
+    yield lan(
+      step === "gone"
+        ? chat(story.lanGone, besideStage)
+        : chat(story.lanIdle, toYard),
+      true
+    )
   if (step === "show")
     yield {
       id: "host",
       label: say.host,
-      at: theatre.at(-1.9, 0, 0.7),
-      radius: 2.6,
+      at: hostAt(step, aboard)!.position,
+      radius: 3.4,
       act: putOnShow,
     }
   if (step === "lamp")

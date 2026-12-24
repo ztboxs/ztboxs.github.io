@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react"
-import { lazy, Suspense, useEffect, useState } from "react"
+import { lazy, Suspense, useCallback, useEffect, useState } from "react"
 
 import { Loading } from "@/components/explore/loading"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
@@ -9,23 +9,29 @@ import { game, useGameStore } from "@/stores/game-store"
 import { useWorldStore } from "@/stores/world-store"
 
 import { ChapterList } from "./chapter-list"
+import { Elsewhere, Preface, Recap, Unkept } from "./notices"
 import { Notebook } from "./notebook"
 import { plaque } from "./plaque"
 import { Words } from "./words"
 
 const GameScene = lazy(() => import("./game-scene"))
 
-// The island as a game, so far only from the address with ?game in it.
+// The island as a game.
 export function GameView() {
   const setMode = useWorldStore((state) => state.setMode)
+  // Until the scene is there, nothing has begun to load.
+  const [here, setHere] = useState(false)
+  const arrived = useCallback(() => setHere(true), [])
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#d4e9f3] select-none">
       <FallbackBoundary onError={() => setMode("read")}>
         <Suspense fallback={null}>
-          <GameScene />
+          <GameScene onHere={arrived} />
         </Suspense>
       </FallbackBoundary>
-      <Loading />
+      <div className="pointer-events-none absolute inset-0 z-30">
+        <Loading waiting={!here} />
+      </div>
       <header
         data-tone="room"
         className="pointer-events-none absolute inset-x-0 top-0 z-31 flex justify-between gap-3 p-5 text-[15px]"
@@ -56,6 +62,10 @@ export function GameView() {
       <Words />
       <Notebook />
       <ChapterList />
+      <Recap />
+      <Unkept />
+      <Preface />
+      <Elsewhere />
     </div>
   )
 }
@@ -89,7 +99,7 @@ function BookButton() {
       className={plaque}
     >
       {book.open}
-      <kbd className="ml-[0.7em] font-sans text-soft">Tab</kbd>
+      <kbd className="ml-[0.7em] font-sans text-soft">J</kbd>
     </button>
   )
 }
@@ -115,7 +125,10 @@ function Controls() {
   // The same strip of screen is used for what is said in passing.
   const taken = useGameStore(
     (state) =>
-      state.busy || state.driving || Boolean(state.sitting || state.murmur)
+      state.busy ||
+      state.driving ||
+      state.ended ||
+      Boolean(state.sitting || state.murmur)
   )
   return (
     <AnimatePresence>

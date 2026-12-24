@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 
+import { stoveNote } from "@/content/story"
 import { reached, useGameStore } from "@/stores/game-store"
 
 import { Aunt } from "./aunt"
@@ -250,6 +251,52 @@ function ClockShelf() {
       <group position={[0, 0.635, 0]}>
         <Clock />
       </group>
+      <Note />
+    </group>
+  )
+}
+
+// The recipe, copied out by hand, that did better than all of 阿拾's skills.
+function Note() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas")
+    canvas.width = 256
+    canvas.height = 300
+    const map = new THREE.CanvasTexture(canvas)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.anisotropy = 8
+    const write = () => {
+      const pen = canvas.getContext("2d")!
+      pen.fillStyle = "#f4e8c8"
+      pen.fillRect(0, 0, 256, 300)
+      pen.fillStyle = "#3a2c22"
+      pen.font = '33px "Zhuque Fangsong", serif'
+      stoveNote.forEach((line, i) => {
+        pen.save()
+        pen.translate(18, 74 + i * 82)
+        pen.rotate([-0.03, 0.02, -0.015][i])
+        pen.fillText(line, 0, 0, 224)
+        pen.restore()
+      })
+      map.needsUpdate = true
+    }
+    write()
+    // Once more in the right hand, when the typeface has come.
+    void document.fonts
+      .load('33px "Zhuque Fangsong"', stoveNote.join(""))
+      .then(write, () => {})
+    return map
+  }, [])
+  return (
+    <group position={[0.02, 0.52, 0.16]} rotation-z={0.05}>
+      <mesh castShadow>
+        <planeGeometry args={[0.2, 0.235]} />
+        <meshStandardMaterial map={texture} roughness={1} />
+      </mesh>
+      <mesh rotation-y={Math.PI}>
+        <planeGeometry args={[0.2, 0.235]} />
+        <meshStandardMaterial color="#e6d8b4" roughness={1} />
+      </mesh>
     </group>
   )
 }

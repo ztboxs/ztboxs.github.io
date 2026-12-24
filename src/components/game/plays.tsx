@@ -135,9 +135,16 @@ function Words({ picked }: Of<"words">) {
   const count = picked.length === 2 ? together(picked) : 0
   const said =
     picked.length < 2 ? words.ask : count ? words.count(count) : words.none
+  const list = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    list.current?.querySelector("button")?.focus({ preventScroll: true })
+  }, [])
   return (
     <>
-      <ul className="grid w-max max-w-full grid-cols-2 gap-x-9 sm:grid-cols-4">
+      <ul
+        ref={list}
+        className="grid w-max max-w-full grid-cols-2 gap-x-9 sm:grid-cols-4"
+      >
         {tagWords.map((tag, i) => (
           <li
             key={i}
@@ -249,6 +256,11 @@ function Stars({ aimed, joined, note, stuck }: Of<"stars">) {
   const drag = useRef<{ x: number; y: number } | null>(null)
   const disc = useRef<SVGSVGElement>(null)
   const [lit, setLit] = useState<number | null>(null)
+  const pages = useRef<HTMLUListElement>(null)
+  useEffect(() => {
+    if (aimed)
+      pages.current?.querySelector("button")?.focus({ preventScroll: true })
+  }, [aimed])
 
   useEffect(() => {
     if (aimed) return
@@ -398,18 +410,19 @@ function Stars({ aimed, joined, note, stuck }: Of<"stars">) {
         <p className="leading-[1.75]">{aimed ? stars.ask : stars.aim}</p>
         {aimed && (
           <>
-            <ul className="mt-3">
+            <ul ref={pages} className="mt-3">
               {SHUFFLED.map((i) => (
                 <li key={i}>
                   <button
                     type="button"
-                    disabled={joined.includes(i)}
+                    // Not `disabled`, which would throw the keyboard off it.
+                    aria-disabled={joined.includes(i)}
                     onClick={() => joinStar(i)}
                     onPointerEnter={() => setLit(i)}
                     onPointerLeave={() => setLit(null)}
                     onFocus={() => setLit(i)}
                     onBlur={() => setLit(null)}
-                    className="pointer-events-auto cursor-pointer py-1.5 text-left leading-[1.6] text-soft hover:text-ink disabled:cursor-default disabled:text-strong data-lit:text-ink"
+                    className="pointer-events-auto cursor-pointer py-1.5 text-left leading-[1.6] text-soft hover:text-ink aria-disabled:cursor-default aria-disabled:text-strong data-lit:text-ink"
                     data-lit={lit === i || undefined}
                   >
                     {joined.includes(i) && (

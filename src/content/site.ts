@@ -50,6 +50,10 @@ export const doors = [
 export type Door = (typeof doors)[number]
 export type DoorId = Door["id"]
 
+// The door an address like "#contact" leads to.
+export const doorAt = (hash: string) =>
+  doors.find(({ target }) => `#${target}` === hash)
+
 export const hero = {
   identity: ["技术负责人", "全栈开发", "AI 产品实践"],
   title: "从产品想法，到真实可用的系统。",

@@ -101,6 +101,8 @@ export const rope = shore
 
 export const yard = corner(-11.2, 10.2, 2.31)
 export const wallSpot = { position: yard.at(-2.5, 0, 1.7), yaw: 2.31 + 0.85 }
+// The red cloth the ship never came back for.
+export const clothPile = { position: yard.at(-2.3, 0, 0.15), yaw: 2.6 }
 export const theatre = corner(-5.5, 14.8, -0.64)
 export const kiteHill = ground(-9.4, 18.8)
 export const beach = [
@@ -120,10 +122,11 @@ export const logSpot = ground(places.lookout.x - 0.25, places.lookout.z - 1.15)
 
 // --- 第五章: gifts round the castle, its one room, and the way out. --------------
 
+// On level ground: anything this heavy looks wrong on a slope.
 export const gifts = {
-  aunt: { position: atCastle(6.2, 3.4), yaw: 0.55 },
-  fan: { position: atCastle(-3.4, 7), yaw: 0.2 },
-  lan: { position: atCastle(-1.5, -5.6), yaw: -0.4 },
+  aunt: { position: atCastle(7.7, -1.4), yaw: 0.55 },
+  fan: { position: atCastle(-7.7, -4.7), yaw: 0.2 },
+  lan: { position: atCastle(-2.2, -7.6), yaw: -0.4 },
 }
 export const hatch = atCastle(1.6, 3.4)
 // High above everything, where its windows only show the sky.
@@ -146,11 +149,11 @@ export const dryLand = ground(7, -2)
 
 // Where one stands when a chapter is picked from the list.
 export const starts: Partial<Record<Step, THREE.Vector3>> = {
-  called: atCastle(4, 6.5),
+  called: atStall(-4, 0.1, 1.6),
   fog: atStall(-0.9, 0.1, 1.5),
   wind: ground(-4.5, 3),
   climb: ground(-7, 7),
-  offers: atCastle(4, 8.5),
+  offers: atCastle(5.1, -7),
 }
 
 // --- 岛上的闲事. ---------------------------------------------------------------------
@@ -190,7 +193,7 @@ export const seats = [
   },
 ]
 
-// The old builder's twelve pages, in the order they were written.
+// The twelve loose pages of the log, in the order they were written.
 export const pageSpots = [
   atCastle(-3.6, 2.2),
   ground(6.5, 4.5),

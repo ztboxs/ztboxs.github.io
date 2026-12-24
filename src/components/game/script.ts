@@ -1,5 +1,5 @@
 import type { Line } from "@/content/story"
-import { game } from "@/stores/game-store"
+import { game, reading } from "@/stores/game-store"
 
 import { chirp } from "./sound"
 import { stage } from "./stage"
@@ -37,6 +37,19 @@ export const until = (test: () => boolean) =>
       done()
     }, 60)
   })
+
+// Seconds gone by, not counting those spent in the notebook, in the list of
+// chapters or in another tab. Ask often: a long silence counts as away.
+export function stopwatch() {
+  let spent = 0
+  let last = performance.now()
+  return () => {
+    const now = performance.now()
+    if (!reading()) spent += Math.min(0.2, (now - last) / 1000)
+    last = now
+    return spent
+  }
+}
 
 // Shows lines one after another, each until the visitor moves on.
 export async function tell(lines: Line[]) {

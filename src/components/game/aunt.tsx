@@ -45,6 +45,18 @@ export function standBy(
   return spot.setY(terrainHeight(spot.x, spot.z))
 }
 
+// Standing at ease, they put a foot forward, straight through a skirt. This
+// keeps the legs together under it, near the way the model was built.
+export function legs(model: THREE.Object3D) {
+  const bones = ["thigh_l", "thigh_r", "calf_l", "calf_r"].flatMap((name) => {
+    const bone = model.getObjectByName(name)
+    return bone ? [{ bone, rest: bone.quaternion.clone() }] : []
+  })
+  return () => {
+    for (const { bone, rest } of bones) bone.quaternion.slerp(rest, 0.85)
+  }
+}
+
 // Cloth hanging in folds from the waist. `arc` leaves part of it open.
 export function folds(
   waist: number,
@@ -103,7 +115,7 @@ const onBeach = { position: waiting.aunt, yaw: -2.4 }
 
 export function Aunt() {
   const { scene, animations } = useGLTF(MODEL_URL, false, true)
-  const { model, mixer, actions, bones } = useMemo(() => {
+  const { model, mixer, actions, bones, together } = useMemo(() => {
     const model = clone(scene)
     model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return
@@ -126,6 +138,7 @@ export function Aunt() {
         chest: model.getObjectByName("spine_02")!,
         head: model.getObjectByName(HEAD)!,
       },
+      together: legs(model),
     }
   }, [scene, animations])
 
@@ -157,6 +170,7 @@ export function Aunt() {
     actions.idle.setEffectiveWeight(1 - p.busy)
     actions.talk.setEffectiveTimeScale(act === "talk" ? 1 : 0.55)
     mixer.update(delta)
+    together()
     // On top of the borrowed movements: bent over the pan, or looking back at
     // the recipe with her whole upper body.
     bones.chest.rotateX(p.bend * 0.16)

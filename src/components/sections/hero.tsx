@@ -32,9 +32,12 @@ export function Hero({
       ref={ref}
       id="home"
       data-tone="room"
-      className="relative flex min-h-svh px-page max-md:pt-[calc(48svh+20px)] max-md:pb-10 md:items-center md:py-[7vh]"
+      className="relative flex min-h-svh px-page max-md:pt-[calc(35svh+14px)] max-md:pb-10 md:items-center md:py-[7vh]"
     >
-      <div ref={words} className="w-full max-w-148 md:max-w-[min(37rem,50vw)]">
+      <div
+        ref={words}
+        className="w-full max-w-148 max-md:flex max-md:flex-col md:max-w-[min(37rem,50vw)]"
+      >
         <p className="mb-[clamp(20px,5vh,52px)] flex items-baseline gap-[0.9em] text-[15px] text-soft max-md:absolute max-md:top-4 max-md:left-5 max-md:mb-0">
           <span className="font-display text-[28px] leading-none text-ink">
             {profile.name}
@@ -51,7 +54,7 @@ export function Hero({
         <p className="max-w-[33em] text-base leading-[1.95] text-soft">
           {hero.intro}
         </p>
-        <p className="mt-[1em] max-w-[33em] text-base leading-[1.95]">
+        <p className="mt-[1em] max-w-[33em] text-base leading-[1.95] max-md:order-1">
           {hero.intent}
         </p>
         <nav
@@ -77,7 +80,7 @@ export function Hero({
           <button
             type="button"
             onClick={onIsland}
-            className="mt-2 cursor-pointer text-base leading-11 font-semibold text-soft transition-colors hover:text-strong"
+            className="mt-2 cursor-pointer text-base leading-11 font-semibold text-soft transition-colors hover:text-strong max-md:order-2 max-md:self-start"
           >
             回到岛上
           </button>
@@ -89,7 +92,7 @@ export function Hero({
         aria-hidden
         data-tone={painted ? undefined : lit}
         className={cn(
-          "absolute max-md:top-[9svh] max-md:left-[calc(50%-8svh)] max-md:h-[34svh] max-md:w-[21svh] md:top-[13vh] md:right-[max(13vw,120px)] md:h-[66vh] md:w-[min(23vw,44vh)]",
+          "absolute max-md:top-[9svh] max-md:left-[calc(50%-8svh)] max-md:h-[23svh] max-md:w-[16svh] md:top-[13vh] md:right-[max(13vw,120px)] md:h-[66vh] md:w-[min(23vw,44vh)]",
           !painted && "bg-(image:--view)"
         )}
       />

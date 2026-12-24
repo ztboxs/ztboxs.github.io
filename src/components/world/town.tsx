@@ -78,6 +78,61 @@ export function atOrigin(child: THREE.Object3D) {
   return piece
 }
 
+// The lake is one flat sheet, which also runs through any open hull. This lid,
+// just under the rim, is never seen but hides the water behind it. It has to
+// be drawn after everything solid and before the water (see terrain.tsx).
+const lidMaterial = new THREE.MeshBasicMaterial({
+  colorWrite: false,
+  side: THREE.DoubleSide,
+})
+export function keepDry(boat: THREE.Object3D) {
+  boat.updateWorldMatrix(true, true)
+  const inside = boat.matrixWorld.clone().invert()
+  const rim: THREE.Vector2[] = []
+  let top = -Infinity
+  let bottom = Infinity
+  const at = new THREE.Vector3()
+  boat.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return
+    const points = object.geometry.attributes.position
+    for (let i = 0; i < points.count; i++) {
+      at.fromBufferAttribute(points, i)
+        .applyMatrix4(object.matrixWorld)
+        .applyMatrix4(inside)
+      top = Math.max(top, at.y)
+      bottom = Math.min(bottom, at.y)
+      rim.push(new THREE.Vector2(at.x, at.z))
+    }
+  })
+  const lid = new THREE.Mesh(
+    new THREE.ShapeGeometry(
+      new THREE.Shape(outline(rim).map((point) => point.multiplyScalar(0.955)))
+    ).rotateX(Math.PI / 2),
+    lidMaterial
+  )
+  lid.position.y = THREE.MathUtils.lerp(bottom, top, 0.74)
+  lid.renderOrder = 1
+  boat.add(lid)
+}
+
+// The convex outline round a cloud of points.
+function outline(points: THREE.Vector2[]) {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y)
+  const side = (from: THREE.Vector2[]) => {
+    const chain: THREE.Vector2[] = []
+    for (const point of from) {
+      while (chain.length > 1) {
+        const [a, b] = chain.slice(-2)
+        if ((b.x - a.x) * (point.y - a.y) > (b.y - a.y) * (point.x - a.x)) break
+        chain.pop()
+      }
+      chain.push(point)
+    }
+    return chain.slice(0, -1)
+  }
+  return [...side(sorted), ...side(sorted.reverse())].map((p) => p.clone())
+}
+
 function useTown() {
   const { scene } = useGLTF(TOWN_URL, false, true)
   return useMemo(() => {
@@ -105,6 +160,7 @@ function useTown() {
         // Thin sails would catch their own shadow as ripples.
         object.receiveShadow = child.name !== "ship"
       })
+      if (child.name === "rowboat") keepDry(piece)
       pieces.set(child.name, piece)
     }
     return pieces

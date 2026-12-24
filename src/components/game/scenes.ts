@@ -3,7 +3,7 @@ import * as THREE from "three"
 import type { Line, Step } from "@/content/story"
 import { game } from "@/stores/game-store"
 
-import { curtain, flash, tell, until, wait } from "./script"
+import { curtain, flash, stopwatch, tell, until, wait } from "./script"
 import { play } from "./sound"
 import { skyAt, stage } from "./stage"
 
@@ -62,9 +62,10 @@ export const talk = (lines: Line[], before?: () => void) => () =>
 // What the visitor has just pressed, whatever it means at the moment.
 let pressed = false
 export const press = () => void (pressed = true)
-export async function pressing() {
+// Until then, or until `enough` says there is no more need to wait.
+export async function pressing(enough = () => false) {
   pressed = false
-  await until(() => pressed)
+  await until(() => pressed || enough())
 }
 
 type Watched = {
@@ -105,13 +106,13 @@ export async function spot(
       flash(1)
       say(words.help)
     }
-    const start = performance.now()
-    const lasts = helped ? Infinity : cue ? 2900 : 2700
+    const spent = stopwatch()
+    const lasts = helped ? Infinity : cue ? 2.9 : 2.7
     await until(() => {
       if (pressed && cue) return true
       if (pressed) say(words.early)
       pressed = false
-      return performance.now() - start > lasts
+      return spent() > lasts
     })
     if (!cue) continue
     if (pressed) {

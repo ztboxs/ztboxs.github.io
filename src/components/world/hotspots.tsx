@@ -26,8 +26,11 @@ type MarkerProps = {
 
 function Marker({ door, labels }: MarkerProps) {
   const lantern = useRef<THREE.Mesh>(null)
+  const name = useRef<HTMLButtonElement>(null)
+  const looks = useRef(0)
   const focus = useWorldStore((state) => state.focus)
   const setFocus = useWorldStore((state) => state.setFocus)
+  const open = focus === door.id
   const material = useMemo(
     () =>
       new THREE.MeshBasicMaterial({
@@ -41,8 +44,21 @@ function Marker({ door, labels }: MarkerProps) {
     const t = state.clock.elapsedTime + door.angle
     lantern.current.position.y = Math.sin(t * 1.4) * 0.25
     lantern.current.scale.setScalar(1 + Math.sin(t * 3) * 0.06)
+    // A name behind the page beside the island can't be seen, so it shouldn't
+    // be reached with the keyboard either.
+    if (looks.current++ % 6 || !name.current) return
+    const cover = document
+      .querySelector("[data-cover]")
+      ?.getBoundingClientRect()
+    const at = name.current.getBoundingClientRect()
+    const hidden =
+      cover &&
+      at.left < cover.right &&
+      at.right > cover.left &&
+      at.top < cover.bottom &&
+      at.bottom > cover.top
+    name.current.style.visibility = hidden || open ? "hidden" : ""
   })
-  const open = focus === door.id
   return (
     <>
       <mesh ref={lantern} material={material} visible={!open}>
@@ -55,6 +71,7 @@ function Marker({ door, labels }: MarkerProps) {
         zIndexRange={[30, 0]}
       >
         <button
+          ref={name}
           type="button"
           onClick={() => setFocus(door.id)}
           aria-label={`${door.name}之门，前往${door.label}`}

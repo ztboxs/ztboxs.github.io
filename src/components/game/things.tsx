@@ -6,6 +6,7 @@ import * as THREE from "three"
 import { weathered } from "@/components/world/weathered"
 
 // 阿拾, 秋姨's kitchen and the parts under the castle, built by things.mjs.
+const FIRST = /^(ashi|part_\w+|scrap|stove|pan|fish|spatula|board|sign|shelf)$/
 // Every named piece stands on y = 0 and faces +z, in the island's units.
 const THINGS_URL = "/models/things.glb"
 // What the later chapters need, built the same way by more.mjs.
@@ -54,10 +55,14 @@ function paintFor(source: THREE.MeshStandardMaterial) {
 // A piece of its own to place and move. `own` names materials it shouldn't
 // share with other pieces, because they change.
 export function useThing(name: string, own?: string) {
-  const [things, more] = useGLTF([THINGS_URL, MORE_URL], false, true)
+  // Only the file it is in, so that the other one failing doesn't matter.
+  const { scene } = useGLTF(
+    FIRST.test(name) ? THINGS_URL : MORE_URL,
+    false,
+    true
+  )
   return useMemo(() => {
-    const thing = (things.scene.getObjectByName(name) ??
-      more.scene.getObjectByName(name))!.clone(true)
+    const thing = scene.getObjectByName(name)!.clone(true)
     thing.position.set(0, 0, 0)
     const mine = new Map<string, THREE.MeshStandardMaterial>()
     thing.traverse((object) => {
@@ -76,7 +81,7 @@ export function useThing(name: string, own?: string) {
     })
     const part = (child: string) => thing.getObjectByName(child)!
     return { thing, part, paint: (skin: string) => mine.get(skin)! }
-  }, [things, more, name, own])
+  }, [scene, name, own])
 }
 
 // One that only stands there.

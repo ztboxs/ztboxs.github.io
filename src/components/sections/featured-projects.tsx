@@ -1,5 +1,5 @@
 import { ChevronDownIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 
 import { Facts, Paragraphs } from "@/components/site/facts"
 import { MaterialViewer } from "@/components/site/material-viewer"
@@ -18,10 +18,41 @@ import { cn } from "@/lib/utils"
 export function FeaturedProjects() {
   return (
     <div className="flex flex-col gap-27 @min-[52rem]/page:gap-[clamp(110px,20vh,210px)]">
+      <Overview />
       {featuredProjects.map((project) => (
         <Project key={project.id} project={project} />
       ))}
     </div>
+  )
+}
+
+// All of them at a glance, for those with a minute. A name leads to the rest.
+function Overview() {
+  const list = useRef<HTMLUListElement>(null)
+  const goTo = (index: number) => {
+    const page = list.current?.parentElement
+    const project = page?.querySelectorAll("article")[index]
+    project?.scrollIntoView({ block: "start" })
+    project?.focus({ preventScroll: true })
+  }
+  return (
+    <ul ref={list} aria-label="项目速览" className="flex flex-col gap-6">
+      {featuredProjects.map((project, i) => (
+        <li key={project.id} className="two-columns gap-y-0.5">
+          <button
+            type="button"
+            onClick={() => goTo(i)}
+            className="cursor-pointer justify-self-start text-left font-display text-[24px] leading-[1.45] transition-colors hover:text-strong"
+          >
+            {project.name}
+          </button>
+          <p className="text-base leading-[1.75]">
+            {project.role}
+            <span className="block text-soft">{project.stage.join("，")}</span>
+          </p>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -37,7 +68,10 @@ export function Project({
   const chinese = /[一-龥]/.test(project.name)
 
   return (
-    <article className="two-columns gap-y-6.5">
+    <article
+      tabIndex={-1}
+      className="two-columns scroll-mt-23 gap-y-6.5 outline-none"
+    >
       <header className="self-start @min-[52rem]/page:sticky @min-[52rem]/page:top-23">
         <h3
           className={cn(

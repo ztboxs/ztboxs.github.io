@@ -10,6 +10,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import type { Media } from "@/content/site"
+import { cn } from "@/lib/utils"
 
 const kinds = { image: "图片", video: "视频" }
 const plainLabel = (media: Media) => media.label.replace(/^(可选)?待补：/, "")
@@ -41,7 +42,15 @@ export function MaterialViewer({
 
   return (
     <Dialog onOpenChange={(open) => open && setIndex(0)}>
-      <DialogTrigger className="cursor-pointer rounded-[3px] bg-strong px-5.5 text-base leading-12 font-semibold text-on-strong transition-[filter] hover:brightness-115">
+      {/* The strong button is kept for when there is something to see. */}
+      <DialogTrigger
+        className={cn(
+          "cursor-pointer text-base leading-12 font-semibold",
+          ready
+            ? "rounded-[3px] bg-strong px-5.5 text-on-strong transition-[filter] hover:brightness-115"
+            : "text-soft transition-colors hover:text-strong"
+        )}
+      >
         看真实素材
         <span className="ml-[0.6em] text-sm font-normal opacity-85">
           {ready ? `${ready} 件` : "待补"}

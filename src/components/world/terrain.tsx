@@ -172,6 +172,8 @@ function Water() {
       ref={ref}
       rotation-x={-Math.PI / 2}
       position-y={WATER_LEVEL}
+      // After the lids that keep the boats dry.
+      renderOrder={2}
       material={material}
     >
       <circleGeometry args={[260, 96]} />

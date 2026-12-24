@@ -8,7 +8,7 @@ import {
   DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { chapters, picker } from "@/content/story"
+import { chapters, picker, unkept } from "@/content/story"
 import { game, reached, useGameStore } from "@/stores/game-store"
 
 import { startAt, startOver } from "./chapters"
@@ -41,7 +41,8 @@ export function ChapterList() {
 
 function List() {
   const step = useGameStore((state) => state.step)
-  const far = useGameStore((state) => state.far)
+  const seen = useGameStore((state) => state.seen)
+  const kept = useGameStore((state) => state.kept)
   // What has been clicked once. The second click means it.
   const [sure, setSure] = useState<string | null>(null)
   const now = chapters.findLast((chapter) => reached(chapter.from, step))
@@ -50,6 +51,16 @@ function List() {
       <DialogTitle className="font-display text-[30px] leading-[1.3] font-normal">
         {picker.title}
       </DialogTitle>
+      <div className="max-w-[25em] text-[15px] leading-[1.8] text-soft">
+        {kept ? (
+          <>
+            <p>{picker.lost}</p>
+            <p>{picker.kept}</p>
+          </>
+        ) : (
+          <p>{unkept}</p>
+        )}
+      </div>
       <ul className="mt-7">
         {chapters.map((chapter) => (
           <li key={chapter.id}>
@@ -61,7 +72,9 @@ function List() {
                   ? startAt(chapter.from)
                   : setSure(chapter.id)
               }
-              className="group w-full cursor-pointer py-2.5 text-left hover:text-strong aria-[current=true]:text-strong"
+              // Starting there means loading the page again.
+              disabled={!kept}
+              className="group w-full cursor-pointer py-2.5 text-left hover:text-strong disabled:pointer-events-none aria-[current=true]:text-strong"
             >
               <span className="block font-display text-[24px] leading-[1.4]">
                 {chapter.name}
@@ -78,7 +91,7 @@ function List() {
                   ? picker.sure
                   : chapter === now
                     ? picker.now
-                    : reached(chapter.from, far)
+                    : seen.includes(chapter.from)
                       ? picker.been
                       : picker.new}
               </span>
@@ -86,13 +99,10 @@ function List() {
           </li>
         ))}
       </ul>
-      <p className="mt-auto max-w-[24em] pt-10 text-[15px] text-soft">
-        {picker.kept}
-      </p>
       <button
         type="button"
         onClick={() => (sure === "all" ? startOver() : setSure("all"))}
-        className="mt-3 cursor-pointer self-start text-[15px] leading-9 hover:text-strong"
+        className="mt-auto cursor-pointer self-start pt-6 text-[15px] leading-9 hover:text-strong"
       >
         {sure === "all" ? picker.againSure : picker.again}
       </button>

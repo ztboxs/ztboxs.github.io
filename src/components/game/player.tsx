@@ -12,7 +12,7 @@ import {
   useBeforePhysicsStep,
   useRapier,
 } from "@react-three/rapier"
-import { type RefObject, useEffect, useMemo, useRef } from "react"
+import { type RefObject, useEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
 
 import {
@@ -20,12 +20,14 @@ import {
   shoreOffset,
   terrainHeight,
 } from "@/components/world/terrain-shape"
+import { Arriving } from "@/components/world/arriving"
 import { fromQuay } from "@/components/world/town"
 
 import { game, reached, reading } from "@/stores/game-store"
 
 import { Apprentice } from "./apprentice"
-import { leanShot } from "./chapters"
+import { ahead, leanShot } from "./chapters"
+import { press } from "./scenes"
 import { advance } from "./script"
 import type { Keys } from "./keys"
 import { dryLand } from "./places"
@@ -50,7 +52,8 @@ const WET = -0.5
 // The boat lets the apprentice off at the far end of the jetty, facing land.
 // ?at=x,z starts somewhere else, for checking a place.
 const dry = () => dryLand.clone().setY(dryLand.y + FEET + 0.1)
-const landing = (() => {
+// Worked out anew each time: the reading page may have been in between.
+function land() {
   const at = new URLSearchParams(location.search).get("at")
   // A saved game goes on where it was left.
   const saved = game.get()
@@ -68,10 +71,15 @@ const landing = (() => {
   if (!at) return fromQuay(7.6, 0).setY(1.13 + FEET)
   const [x, z] = at.split(",").map(Number)
   return new THREE.Vector3(x, terrainHeight(x, z) + FEET + 0.3, z)
-})()
+}
 const inland = fromQuay(0, 0).sub(fromQuay(1, 0))
-const START: [number, number, number] = landing.toArray()
-const START_YAW = Math.atan2(inland.x, inland.z)
+// Off the boat one looks inland, later on towards whatever comes next.
+function outlook(from: THREE.Vector3) {
+  const { step, at } = game.get()
+  const way = inland.clone()
+  if (at && reached("pile", step)) way.copy(ahead()).sub(from).setY(0)
+  return way.lengthSq() > 1 ? way.normalize() : inland.clone()
+}
 
 const EYES = 0.4
 const CLOSEST = 1.6
@@ -94,6 +102,22 @@ function underfoot({ x, y, z }: THREE.Vector3) {
     : "grass"
 }
 
+// Should the apprentice's own model never arrive, the story still goes on.
+function StandIn() {
+  return (
+    <>
+      <mesh position-y={0.42} castShadow>
+        <capsuleGeometry args={[0.17, 0.46, 6, 18]} />
+        <meshStandardMaterial color="#8a6a43" roughness={1} />
+      </mesh>
+      <mesh position-y={0.96} castShadow>
+        <sphereGeometry args={[0.13, 20, 16]} />
+        <meshStandardMaterial color="#e0b48c" roughness={1} />
+      </mesh>
+    </>
+  )
+}
+
 // Someone to walk the island as: keys or a click on the ground to walk, drag
 // to look round, the wheel to come closer.
 export function Player({
@@ -108,6 +132,10 @@ export function Player({
   const figure = useRef<THREE.Group>(null)
   const rig = useRef<CameraControls>(null)
   const speed = useRef(0)
+  const [{ landing, way: facing }] = useState(() => {
+    const landing = land()
+    return { landing, way: outlook(landing) }
+  })
   const [, keys] = useKeyboardControls<Keys>()
   const { world, rapier } = useRapier()
   const canvas = useThree((state) => state.gl.domElement)
@@ -148,15 +176,15 @@ export function Player({
     controls.mouseButtons.right = controls.mouseButtons.left
     controls.mouseButtons.middle = 0
     controls.setLookAt(
-      landing.x - inland.x * 4.6 + inland.z * 0.8,
+      landing.x - facing.x * 4.6 + facing.z * 0.8,
       landing.y + 0.75,
-      landing.z - inland.z * 4.6 - inland.x * 0.8,
+      landing.z - facing.z * 4.6 - facing.x * 0.8,
       landing.x,
       landing.y + EYES,
       landing.z,
       false
     )
-  }, [blockers])
+  }, [blockers, landing, facing])
 
   // Dragging up and down tips the view. Going round is left to the controls.
   useEffect(() => {
@@ -214,7 +242,8 @@ export function Player({
       from = null
       if (moved > 6 || held > 500) return
       // During a scene a click means: go on.
-      const { busy, driving, line } = game.get()
+      const { busy, driving, line, sitting } = game.get()
+      if (sitting) return press()
       if (busy && (!driving || line)) return advance()
       const box = canvas.getBoundingClientRect()
       caster.setFromCamera(
@@ -428,7 +457,8 @@ export function Player({
     if (grounded.current && now > safe.current.next && at.y - FEET > -0.32) {
       safe.current.at.copy(at).y += 0.1
       safe.current.next = now + 1
-      if (!busy && !stage.leaving) game.set({ at: [at.x, at.y + 0.1, at.z] })
+      if (!busy && !stage.leaving && !reading())
+        game.set({ at: [at.x, at.y + 0.1, at.z], when: Date.now() })
     }
     stage.camera.heading = Math.atan2(look.x, look.z)
     const under = at.y < terrainHeight(at.x, at.z) - 0.1
@@ -556,11 +586,17 @@ export function Player({
         ref={body}
         type="kinematicPosition"
         colliders={false}
-        position={START}
+        position={landing}
       >
         <CapsuleCollider ref={capsule} args={[HALF_HEIGHT, RADIUS]} />
-        <group ref={figure} position-y={-FEET} rotation-y={START_YAW}>
-          <Apprentice speed={speed} />
+        <group
+          ref={figure}
+          position-y={-FEET}
+          rotation-y={Math.atan2(facing.x, facing.z)}
+        >
+          <Arriving instead={<StandIn />}>
+            <Apprentice speed={speed} />
+          </Arriving>
         </group>
       </RigidBody>
       <mesh ref={mark} rotation-x={-Math.PI / 2} visible={false}>

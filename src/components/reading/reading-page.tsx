@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 
+import { DirectContact } from "@/components/sections/contact"
 import { DoorPage } from "@/components/sections/door-page"
 import { Hero } from "@/components/sections/hero"
 import { doors, type DoorId } from "@/content/site"
@@ -55,9 +56,13 @@ export function ReadingPage({ onIsland }: { onIsland?: () => void }) {
       href: `#${door.target}`,
       onClick: (event: React.MouseEvent) => {
         event.preventDefault()
-        stage.current?.walkTo(id, () =>
+        stage.current?.walkTo(id, () => {
           history.replaceState(null, "", `#${door.target}`)
-        )
+          // The keyboard and screen readers go along.
+          document
+            .getElementById(`${door.target}-title`)
+            ?.focus({ preventScroll: true })
+        })
       },
     }
   }
@@ -96,20 +101,31 @@ export function ReadingPage({ onIsland }: { onIsland?: () => void }) {
               }}
               className={cn(
                 "relative",
-                i === 0 ? "h-[215vh]" : "h-[150vh] md:h-[175vh]",
+                i === 0 ? "h-[178vh] md:h-[215vh]" : "h-[112vh] md:h-[175vh]",
                 !painted &&
                   "bg-[linear-gradient(transparent_82%,var(--ground)),var(--view)]"
               )}
             >
-              <h2
-                id={`${door.target}-title`}
+              <div
                 className={cn(
-                  "sticky top-0 h-screen px-page pt-[max(17vh,110px)] text-[clamp(54px,9.5vw,148px)] leading-[1.05] tracking-[-0.02em] text-balance text-(--title)",
+                  "sticky top-0 h-screen px-page pt-[max(17vh,110px)] text-(--title)",
                   i === 0 && "mt-[75vh]"
                 )}
               >
-                {door.title}
-              </h2>
+                <h2
+                  id={`${door.target}-title`}
+                  tabIndex={-1}
+                  className="text-[clamp(54px,9.5vw,148px)] leading-[1.05] tracking-[-0.02em] text-balance outline-none"
+                >
+                  {door.title}
+                </h2>
+                {/* Those who only came to write needn't read on. */}
+                {door.id === "night" && (
+                  <div className="mt-6">
+                    <DirectContact />
+                  </div>
+                )}
+              </div>
             </div>
             {/* Taller than the screen, so only one view shows at a time. */}
             <div className="min-h-[106vh] bg-ground px-page pt-[7vh] pb-[22vh] in-data-[tone=hearth]:bg-[radial-gradient(120vw_70vh_at_50%_100%,#6b2a18,#43201a_42%,transparent_78%)]">

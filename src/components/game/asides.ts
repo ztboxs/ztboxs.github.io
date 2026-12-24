@@ -27,7 +27,7 @@ import { stage } from "./stage"
 
 // Things to do on the island that nobody asked for.
 
-// --- The old builder's pages. ----------------------------------------------------
+// --- The pages of the log. ----------------------------------------------------
 
 const takePage = (i: number) => () =>
   scene(async () => {
@@ -78,7 +78,7 @@ const mix = () =>
     leaving = false
     for (;;) {
       game.set({ play: { kind: "mix", ...pours, notes: [...notes] } })
-      await Promise.race([pressing(), until(() => leaving)])
+      await pressing(() => leaving)
       const now = game.get().play
       if (now?.kind === "mix")
         pours = { strong: now.strong, sour: now.sour, sweet: now.sweet }
@@ -92,7 +92,8 @@ const mix = () =>
         await tell(bar.done)
         break
       }
-      if (notes.length === 3) await tell([bar.ashi])
+      if (notes.length === 3)
+        await tell([new Set(notes).size === 1 ? bar.same : bar.ashi])
     }
   })
 

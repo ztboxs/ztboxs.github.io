@@ -16,9 +16,9 @@ function forget(error: Error) {
 
 // Wraps anything on the island that needs a file. The island doesn't wait for
 // it, a dropped download is tried again, and if it never comes only that one
-// thing is missing.
+// thing is missing, or `instead` takes its place.
 export class Arriving extends Component<
-  { children: ReactNode },
+  { children: ReactNode; instead?: ReactNode },
   { failed: boolean }
 > {
   state = { failed: false }
@@ -31,20 +31,30 @@ export class Arriving extends Component<
 
   componentDidCatch(error: Error) {
     forget(error)
-    if (this.tries >= RETRIES.length) return
-    clearTimeout(this.timer)
-    this.timer = setTimeout(
-      () => this.setState({ failed: false }),
-      RETRIES[this.tries++]
-    )
+    this.retry()
+  }
+
+  // React's strict mode takes everything down and up again once, and a try
+  // that was waiting with it.
+  componentDidMount() {
+    if (this.state.failed) this.retry()
   }
 
   componentWillUnmount() {
     clearTimeout(this.timer)
   }
 
+  retry() {
+    clearTimeout(this.timer)
+    if (this.tries >= RETRIES.length) return
+    this.timer = setTimeout(
+      () => this.setState({ failed: false }),
+      RETRIES[this.tries++]
+    )
+  }
+
   render() {
-    if (this.state.failed) return null
+    if (this.state.failed) return this.props.instead ?? null
     return <Suspense fallback={null}>{this.props.children}</Suspense>
   }
 }

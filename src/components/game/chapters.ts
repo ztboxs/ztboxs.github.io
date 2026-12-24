@@ -3,7 +3,14 @@ import * as THREE from "three"
 
 import * as story from "@/content/story"
 import { again, freeLines } from "@/content/story-later"
-import { BAG_SIZE, between, game, lacking, reached } from "@/stores/game-store"
+import {
+  BAG_SIZE,
+  between,
+  game,
+  lacking,
+  reached,
+  reading,
+} from "@/stores/game-store"
 
 import { asides } from "./asides"
 import { aimed, laterOffers, type Offer, resume } from "./later"
@@ -17,6 +24,7 @@ import {
   curtain,
   endRun,
   flash,
+  stopwatch,
   tell,
   until,
   wait,
@@ -67,8 +75,7 @@ function toStall() {
 // --- 序章. --------------------------------------------------------------------
 
 async function arrive() {
-  await until(() => !useProgress.getState().active)
-  stage.ready = true
+  await until(() => stage.ready)
   await wait(1.2)
   await scene(async () => {
     await tell(story.arrive)
@@ -182,12 +189,8 @@ async function watchHer() {
         flash(1)
         note(story.watching.help)
       }
-      const start = performance.now()
-      await until(
-        () =>
-          performance.now() - start > lasts * 1000 ||
-          (news && found().includes(shows))
-      )
+      const spent = stopwatch()
+      await until(() => spent() > lasts || (news && found().includes(shows)))
       if (news && found().includes(shows)) await wait(1.6)
       note(null)
     }
@@ -331,14 +334,11 @@ async function fry(calls: boolean, says: Says) {
       ? [{ at: 0.95, text: story.cooking.now }]
       : [...says[side]]
     game.set({ cooking: { side, said: null, now: false } })
-    let last = performance.now()
+    const spent = stopwatch()
+    const from = pan.done[side]
     let burnt = false
     await until(() => {
-      const now = performance.now()
-      // A hidden tab doesn't cook.
-      const dt = Math.min(0.1, (now - last) / 1000)
-      last = now
-      const done = (pan.done[side] += dt / SIDE)
+      const done = (pan.done[side] = from + spent() / SIDE)
       pan.heat = clamp01(1.15 - Math.max(0, done - 0.72) * 2.6)
       if (script.length && done > script[0].at) {
         const line = script.shift()! as { text?: string; note?: string }
@@ -455,19 +455,21 @@ function auntScene() {
   return (reached("done", step) ? chat(story.idle) : early)()
 }
 
-// Turns the visitor's own view towards whatever comes next.
+// Where the story goes on.
+export function ahead() {
+  const { step, bag } = game.get()
+  if (step === "arrive") return high(castleSpot, 5)
+  if (step === "pile" || (step === "parts" && lacking(bag).length))
+    return high(castleSpot, 1)
+  return aimed(step) ?? counter
+}
+
+// Turns the visitor's own view towards it.
 let turning = 0
 export function lookThere() {
   if (game.get().busy) return
-  const { step, bag } = game.get()
-  if (story.chapterEnds[step]) return game.set({ ended: true })
-  const next = lacking(bag)[0]
-  stage.camera.gaze =
-    step === "arrive" || step === "pile"
-      ? high(castleSpot, step === "pile" ? 1 : 5)
-      : step === "parts" && next
-        ? high(castleSpot, 1)
-        : (aimed(step) ?? counter)
+  if (story.chapterEnds[game.get().step]) return game.set({ ended: true })
+  stage.camera.gaze = ahead()
   clearTimeout(turning)
   turning = window.setTimeout(() => {
     if (!game.get().busy) stage.camera.gaze = null
@@ -534,8 +536,11 @@ export function begin() {
   game.hush()
   endRun()
   resetStage(step !== "arrive", step)
+  // Not before everything has loaded and the word beforehand has been read.
+  void until(() => !useProgress.getState().active && !reading()).then(
+    () => (stage.ready = true)
+  )
   if (step === "arrive") void arrive()
-  else stage.ready = true
   if (step === "second") {
     stage.ashi.post = ashiOnStove
     stage.ashi.face = guest

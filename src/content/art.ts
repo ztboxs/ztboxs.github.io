@@ -5,6 +5,8 @@ export type Art = { src: string; width: number; height: number }
 
 export const art = {
   dial: { src: "/art/door-dial.webp", width: 512, height: 512 },
+  // Shown by chat apps for a shared link; named in index.html.
+  share: { src: "/share.jpg", width: 1200, height: 630 },
 } satisfies Record<string, Art>
 
 export const credits = [

@@ -9,7 +9,8 @@ import {
   seenEnding,
 } from "./story-later"
 
-export type Speaker = "aunt" | "ashi" | "me" | "fan" | "box" | "lan" | "host"
+export type Speaker =
+  "aunt" | "ashi" | "me" | "fan" | "box" | "lan" | "host" | "castle"
 // 没有说话人的是旁白。
 export type Line = { who?: Speaker; text: string }
 
@@ -21,6 +22,7 @@ export const speakers: Record<Speaker, string> = {
   box: "话匣子",
   lan: "阿蓝",
   host: "班主",
+  castle: "城堡",
 }
 
 const tell = (...lines: string[]): Line[] => lines.map((text) => ({ text }))
@@ -29,6 +31,25 @@ const ashi = (text: string): Line => ({ who: "ashi", text })
 const me = (text: string): Line => ({ who: "me", text })
 
 export const title = "绕圈的城堡"
+
+// 第一次进游戏，故事开始之前先说明白。
+export const preface = {
+  text: [
+    "这是一个虚构的故事，里面融进了艾伦做产品的经历。为了讲故事，人物和情节都改编过。",
+    "真实的经历，写在手账的右页。",
+  ],
+  start: "进入故事",
+}
+// 浏览器不许网页存东西的时候。
+export const unkept =
+  "这个浏览器不让网页存东西，关掉页面，这次的进度就没了，也没法跳到别的章。"
+// 隔了一阵子再回来。
+export const recap = { last: "上次到这里", next: "接下来", close: "知道了" }
+// 同一个游戏在两个窗口里打开时，只让后来的那个接着写进度。
+export const elsewhere = {
+  text: "这个游戏正在另一个窗口里玩，最新的进度在那边。",
+  here: "改在这里玩",
+}
 
 // --- 故事走到哪一步，眼下该做什么。 -------------------------------------------
 
@@ -70,7 +91,7 @@ export const steps = [
 export type Step = (typeof steps)[number]
 
 export const goals: Record<Step, string> = {
-  arrive: "上岸，去找城堡",
+  arrive: "上岸，去看看城堡",
   pile: "去城堡底下看看掉了什么",
   called: "街上有人在喊你",
   parts: "从城堡底下带三样零件给秋姨",
@@ -123,27 +144,29 @@ export const controls =
 // --- 序章 码头。 ---------------------------------------------------------------
 
 export const arrive = tell(
-  "你划了一夜的船，天亮时靠了岸。",
-  "你是修理匠，刚出师。口袋里有一封信，没有署名，字歪歪扭扭的，像用脚写的：「城堡坏了，请来。」"
+  "这座城堡是你造的。它第一次自己站起来那天，你高兴了一整晚。",
+  "后来你坐船走了，去造别的。",
+  "前几天海上漂来一封信，字歪歪扭扭的，像用脚写的：「城堡坏了，请来。」",
+  "你想，八成是炉子小了。"
 )
 
-export const stopped = tell(
-  "城堡停下了。烟断了，有东西从它身上掉下来。",
-  "它好像在等什么。"
-)
+export const stopped: Line[] = [
+  ...tell("城堡停下了。烟断了，有东西从它身上掉下来。"),
+  me("我就说是炉子。"),
+]
 
 export const found: Line[] = [
   ...tell(
     "废铁堆里有一盏灯，忽明忽暗。",
     "你把它扶正。它自己站了起来，两条腿和城堡的一模一样。",
-    "它没有耳朵，没有嘴，也没有眼睛，只剩几个空的铜口。"
+    "它没有耳朵，没有嘴，也没有眼睛，只剩几个空的铜口。这铜口有点眼熟，你没多想。"
   ),
   me("你能听懂我说话吗？"),
 ]
 export const foundAfter = tell(
   "灯亮了一下。",
   "你把手贴在它的铁皮上再问一遍，它又亮了一下。原来它是靠震动听的。",
-  "亮一下是「对」，亮两下是「不对」。你给它起了个名字，叫阿拾。"
+  "亮一下是「对」，亮两下是「不对」。你给它起了个名字，叫阿拾，捡来的嘛。"
 )
 
 // 第一个谜：只能问「对」或「不对」的问题。`opens` 是问完以后才想到的问题。
@@ -159,14 +182,14 @@ export const questions: Question[] = [
     id: "legs",
     text: "是腿坏了吗？",
     yes: false,
-    after: "亮了两下。你绕着看了一圈，四条腿都好好的。",
+    after: "亮了两下。四条腿都好好的，你当年焊得挺结实。",
     opens: ["parts"],
   },
   {
     id: "fire",
     text: "是炉子太小，走不动了？",
     yes: false,
-    after: "亮了两下。炉膛里还有一大堆没烧完的炭。",
+    after: "亮了两下。你不太服气，又问了一遍，还是两下。炉膛里的炭也还满着。",
     opens: ["itself"],
   },
   {
@@ -203,17 +226,17 @@ export const questions: Question[] = [
     after: "灯亮了，亮了很久。",
   },
 ]
-export const firstQuestions = ["legs", "fire", "someone"]
+export const firstQuestions = ["fire", "legs", "someone"]
 export const answered: Line[] = [
-  ...tell("没有哪个零件是坏的。它只是不知道该去哪。"),
-  me("那得先弄明白，这岛上谁用得着它。"),
-  ...tell("街那头有人在喊：「修东西的！你来得正好！」"),
+  ...tell("没有哪个零件是坏的，炉子也不小。它只是不知道该去哪。"),
+  me("这可怎么修。我只会修东西。"),
+  ...tell("街那头有人在喊：「造城堡的！你可算回来了！过来一趟！」"),
 ]
 
 // --- 第一章 听见。 -------------------------------------------------------------
 
 export const auntHello: Line[] = [
-  aunt("你就是修东西的吧？我这儿换了新菜单，煎鱼十条糊八条。"),
+  aunt("你一走就是这么久！正好，我换了新菜单，煎鱼十条糊八条。"),
   aunt("菜谱字太小，我老看错。你给我做块大的，立在那儿。"),
 ]
 export const auntChoice = {
@@ -221,13 +244,13 @@ export const auntChoice = {
   watch: "你先做一条，我看看。",
 }
 export const auntBoard: Line[] = [
-  ...tell("你用船上的木板做了一块，字写得有巴掌大。"),
+  ...tell("你手快，当场拿船上的木板做了一块，字写得有巴掌大。"),
   aunt("这下看得清了！"),
   ...tell("她做了一条。还是糊了。"),
   aunt("怪了，字我都看清了呀。"),
-  me("你再做一条，这回我在旁边看着。"),
+  me("……要不你再做一条，这回我看着。"),
 ]
-export const auntWatch: Line[] = [aunt("行，那你看着。")]
+export const auntWatch: Line[] = [aunt("煎鱼有什么好看的。行，你看。")]
 
 export const watching = {
   hint: "看她哪里不顺手，看到就按 E 记下来",
@@ -239,11 +262,11 @@ export const watching = {
 export type Clue = "hands" | "back" | "late"
 export const clues: Record<Clue, { shows: string; note: string }> = {
   hands: {
-    shows: "她一手端锅，一手拿铲。菜谱被风翻了一页，她腾不出手去按。",
-    note: "两只手都占着，翻不了菜谱。",
+    shows: "她看一眼菜谱，做一步，再看一眼。风把菜谱翻了一页，她两只手都占着。",
+    note: "看一眼做一步，手还占着，翻不了菜谱。",
   },
   back: {
-    shows: "她扭过头去看菜谱，背对着锅。",
+    shows: "她扭过头去找刚才做到哪儿，背对着锅。",
     note: "一回头看菜谱，锅就没人管。",
   },
   late: {
@@ -258,12 +281,14 @@ export const calm = {
 }
 
 export const understood: Line[] = [
-  me("字大字小都一样。你的手占着，眼睛也只有一双。"),
-  aunt("可不是嘛，我又没长三只手。"),
+  me("这个我熟。上回去朋友家，我也做了道菜。"),
+  me("教程看了三遍，一上灶全忘了，来回找刚才做到哪儿，跟小时候背古诗一样。"),
+  aunt("后来呢？"),
+  me("后来吃的外卖。"),
 ]
 export const plans = {
   bigger: "那把菜谱再做大一点？",
-  helper: "给你找个帮手，替你听着锅，会开口说。",
+  helper: "给你做个帮手，替你听着锅，会开口说。",
 }
 export const biggerPlan: Line[] = [
   aunt("再大我也得回头看啊。"),
@@ -271,9 +296,12 @@ export const biggerPlan: Line[] = [
 ]
 export const helperPlan: Line[] = [
   aunt("帮手？就这盏灯？它连耳朵都没有。"),
-  me("耳朵和嘴，城堡底下应该找得到。"),
+  me("城堡底下掉了一堆铜家伙，我去翻翻。"),
   aunt("那让它顺便替我看着时候。鱼要煎多久，我一忙就忘。"),
-  ...tell("要能听，要能说，还要会算时间。你的工具袋只有三格。"),
+  ...tell(
+    "要能听，要能说，还要会算时间。你越想越来劲，袖子都卷好了。",
+    "工具袋只有三格。"
+  ),
 ]
 
 export type PartId = "horn" | "mouth" | "clock" | "mirror" | "plank" | "chime"
@@ -305,6 +333,14 @@ export const fitting: Line[] = [
   ashi("……喂。"),
   ashi("海的声音，好大。"),
   aunt("哎哟，会说话！"),
+  ashi("翻面。"),
+  ashi("有人说翻面。翻面。"),
+  ashi("又有人说翻面。翻面。"),
+  me("那是你自己。"),
+  ...tell(
+    "你给它套了个壳，挡住自己的声音。头一个太小，没一会儿就烫手。",
+    "第二个太大，灶台上放不下。第三个后面拖着一根线，凑合能用。"
+  ),
   aunt("你来煎，我看看它灵不灵。"),
 ]
 
@@ -344,14 +380,16 @@ export const cooking = {
 }
 export const cooked: Line[] = [
   ...tell("两面都是黄的，皮是脆的。"),
-  aunt("成了！这小东西留在我这儿吧，今晚客人多。"),
+  me("成了！你看，有它就成了！"),
+  aunt("行啊，那留在我这儿吧，今晚客人多。"),
   ashi("我会听，会念菜谱，会报时。我都会。"),
-  ...tell("阿拾的灯亮得比什么时候都稳。"),
+  me("我还能给它加……"),
+  aunt("够了够了。"),
 ]
 
 export const nextDay = {
   title: "隔天早上",
-  text: "修完不算完。去看看她用没用。",
+  text: "你想了一晚上，还能给它加点什么。",
 }
 export const secondHello: Line[] = [
   aunt("来啦。好是好。"),
@@ -361,6 +399,8 @@ export const secondHello: Line[] = [
   aunt(
     "就是话太多。油热了它说，水开了它说，菜谱从头念到尾。我哪记得住听哪句。"
   ),
+  me("可那些都是我特意做的。"),
+  aunt("我知道，我知道。"),
 ]
 export type Skill = "listen" | "read" | "time"
 export const skills: Record<Skill, string> = {
@@ -392,17 +432,23 @@ export const tuned: Line[] = [
   ),
   aunt("就这样。别的都不要，就这样。"),
 ]
-export const thirdDay = { title: "第三天", text: "灶台边多了点东西。" }
+export const thirdDay = { title: "几天后", text: "灶台边多了点东西。" }
 export const thirdHello: Line[] = [
-  ...tell("灶边立了个小架子，是她自己钉的，上面只放着那只旧钟。"),
-  aunt("耳朵和嘴你拿回去吧，我用不上。钟我留下了。"),
+  ...tell(
+    "灶边立了个小架子，是她自己钉的，上面放着那只旧钟。钟旁边贴着一张手抄的纸条。"
+  ),
+  aunt("菜谱我抄了一条，贴这儿，看一眼就记住了。"),
+  me("……就这么一张纸？"),
+  ashi("我们输给了一张纸。十成把握。"),
   aunt("昨晚一条都没糊。"),
+  aunt("耳朵和嘴你拿回去吧，我用不上。钟留下，我一忙就忘时候。"),
   ashi("她不要我听着了。"),
-  ashi("可是她留下了钟。"),
-  me("你会那么多，她只用得上一样。那一样就够了。"),
-  ashi("那别的呢？"),
-  me("留着。总有人用得上。"),
+  me("……嗯。"),
+  ashi("那这对耳朵呢？"),
+  me("留着吧，装都装上了。"),
 ]
+// 画在那张纸条上的字。
+export const stoveNote = ["锅热了再放鱼", "鱼皮朝下", "看钟，到了就翻"]
 export const endings: Partial<Record<Step, { title: string; text: string }>> = {
   done: {
     title: "第一章 听见，完",
@@ -419,10 +465,10 @@ export const endWords = {
   book: "翻开手账",
 }
 export const auntEarly: Line[] = [
-  aunt("城堡又过来啦。你是新来的？"),
+  aunt("哟，造城堡的回来啦。"),
   aunt("先去看看它吧，我这儿不急，反正鱼也糊了。"),
 ]
-export const idle: Line[] = [aunt("钟准得很。你忙你的去。")]
+export const idle: Line[] = [aunt("钟准得很，纸条也还贴着。你忙你的去。")]
 export const auntBusy: Line[] = [aunt("零件找齐了吗？要能听、能说、会算时间。")]
 
 // --- 手账。左页是故事，右页是真事。 ---------------------------------------------
@@ -438,10 +484,12 @@ export const picker = {
   open: "选章节",
   title: "从哪一章开始？",
   now: "现在在这一章",
-  been: "走到过",
-  new: "还没走到",
+  been: "玩到过",
+  new: "还没玩到",
   sure: "再点一次，从这一章开始",
-  kept: "进度存在这台电脑的浏览器里。换章节不会丢掉手账和捡到的日志残页。",
+  // 换章节会清掉的和会留下的，和 chapters.ts 里的 startAt 一致。
+  lost: "会重来的：工具袋、放过的风筝、城堡上拆掉的东西、谁上了城堡。",
+  kept: "会留下的：手账、捡到的日志残页、声音开关。进度存在这台电脑的浏览器里。",
   again: "清空所有进度，从头再玩",
   againSure: "再点一次，全部清空",
   close: "关上章节列表",
@@ -463,10 +511,10 @@ export const chapters: Chapter[] = [
     from: "arrive",
     real: "about",
     notes: {
-      arrive: "有人写信说城堡坏了。没有署名。",
+      arrive: "有人写信说城堡坏了。八成是炉子小了。",
       pile: "城堡走到一半，自己停下了。",
       called:
-        "废铁堆里捡到阿拾。它说没有哪个零件是坏的，城堡只是不知道该去哪。",
+        "废铁堆里捡到阿拾。它说没有零件是坏的，炉子也不小。居然不是炉子。",
     },
   },
   {
@@ -475,11 +523,12 @@ export const chapters: Chapter[] = [
     from: "called",
     real: "nomacook",
     notes: {
-      parts: "秋姨要一块更大的菜谱板。看她做了一次，才知道她是腾不出手。",
-      cook: "给阿拾装上了耳朵和嘴。它会听错，所以翻不翻面还得我来定。",
-      second: "鱼煎成了。阿拾留在她那儿帮忙。",
-      third: "她只用了两次。它话太多了，只留下报时。",
-      done: "她给钟钉了个架子。东西做得全，不等于人家用得上。",
+      parts:
+        "秋姨要一块更大的菜谱板。看她做了一次，跟我上回做菜一个样，看一眼，忘一步。",
+      cook: "给阿拾装上了耳朵和嘴。它听见自己说话，跟自己聊了起来。壳子换了三个。",
+      second: "鱼煎成了！阿拾留在她那儿帮忙。还能加点什么呢。",
+      third: "她只用了两次，嫌它话多。最后只留下报时。",
+      done: "她给钟钉了个架子，旁边贴了张手抄的纸条。我们输给了一张纸。",
     },
   },
   {

@@ -42,7 +42,7 @@ import {
   yard,
 } from "./places"
 import { Player } from "./player"
-import { Lamp, Sets } from "./sets"
+import { Lamp, Sets, Tags } from "./sets"
 import {
   CastleSolids,
   type Foot,
@@ -80,7 +80,8 @@ const BARE = [
 
 // The same island as the one seen from the air, at a walker's height: shorter
 // grass, sharper shadows, and solid ground.
-export default function GameScene() {
+export default function GameScene({ onHere }: { onHere: () => void }) {
+  useEffect(onHere, [onHere])
   const blockers = useRef<THREE.Mesh[]>([])
   const shins = useRef<THREE.Object3D[]>([])
   const feet = useRef<Foot[]>([])
@@ -129,9 +130,8 @@ export default function GameScene() {
           <Findings />
           <Ashi />
         </Arriving>
-        <Arriving>
-          <Sets />
-        </Arriving>
+        <Sets />
+        <Tags />
         <Arriving>
           <People />
         </Arriving>

@@ -55,6 +55,15 @@ export function Words() {
   )
 }
 
+// Puts the keyboard on the first button of something that has just appeared.
+function useFirst<T extends HTMLElement>() {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    ref.current?.querySelector("button")?.focus({ preventScroll: true })
+  }, [])
+  return ref
+}
+
 const lean = (on: boolean) => {
   stage.pan.lean = on && game.get().cooking !== null
 }
@@ -65,8 +74,7 @@ function useKeys() {
       const { options, line, near, busy, ...now } = game.get()
       if (reading() || event.metaKey || event.ctrlKey || event.altKey) return
       const { code } = event
-      if (code === "Tab") {
-        event.preventDefault()
+      if (code === "KeyJ") {
         if (
           !now.cooking &&
           !now.watching &&
@@ -96,7 +104,10 @@ function useKeys() {
         return
       }
       if (event.repeat || now.driving) return
-      if (now.sitting) return press()
+      if (now.sitting) {
+        if (code !== "Tab" && !code.startsWith("Shift")) press()
+        return
+      }
       if (code === "KeyQ") return lookThere()
       const go = code === "KeyE" || code === "Space" || code === "Enter"
       if (!go) return
@@ -190,8 +201,20 @@ function Murmur() {
   const talking = useGameStore((state) => Boolean(state.line || state.options))
   const line = talking
     ? null
-    : (said ??
-      (driving ? { text: drive.hint } : sitting ? { text: sit.up } : null))
+    : (said ?? (driving ? { text: drive.hint } : null))
+  if (sitting && !talking)
+    return (
+      <div className="absolute inset-x-0 bottom-8 text-center">
+        <button
+          type="button"
+          onClick={press}
+          className={`${plaque} text-[17px]`}
+        >
+          <Key>E</Key>
+          {sit.up}
+        </button>
+      </div>
+    )
   return (
     <AnimatePresence mode="wait">
       {line && (
@@ -382,10 +405,14 @@ function Cooking({
 }
 
 function Tuning({ tuning }: { tuning: Record<Skill, boolean> }) {
+  const skillsRef = useFirst<HTMLDivElement>()
   return (
     <>
       <p className="leading-[1.75]">{tuningWords.ask}</p>
-      <div className="mt-1 flex flex-wrap items-center gap-x-9 gap-y-2">
+      <div
+        ref={skillsRef}
+        className="mt-1 flex flex-wrap items-center gap-x-9 gap-y-2"
+      >
         {(Object.keys(skills) as Skill[]).map((skill) => (
           <button
             key={skill}
@@ -459,7 +486,7 @@ function Ending() {
           </h2>
           <p className="mt-2 text-soft">{ending.text}</p>
           {last && <Aboard />}
-          <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2">
+          <EndButtons>
             {chapterEnds[step] && (
               <button type="button" className={bigButton} onClick={goOn}>
                 {endWords.next}
@@ -485,10 +512,19 @@ function Ending() {
             >
               {last ? finalEnding.walk : endWords.walk}
             </button>
-          </div>
+          </EndButtons>
         </Foot>
       )}
     </AnimatePresence>
+  )
+}
+
+function EndButtons({ children }: { children: ReactNode }) {
+  const ref = useFirst<HTMLDivElement>()
+  return (
+    <div ref={ref} className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2">
+      {children}
+    </div>
   )
 }
 

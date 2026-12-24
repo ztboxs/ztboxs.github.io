@@ -34,8 +34,22 @@ export function Contact() {
   )
 }
 
+// The two ways to write, for those who came for nothing else.
+export function DirectContact() {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-6 text-base leading-11 font-semibold md:text-lg">
+      <span className="font-normal">直接联系</span>
+      <a href={`mailto:${profile.email}`} className="hover:text-strong">
+        {profile.email}
+      </a>
+      <CopyWechat />
+    </p>
+  )
+}
+
 function CopyWechat() {
   const [copied, setCopied] = useState(false)
+  const offer = `微信 ${profile.wechat}，点一下复制`
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(profile.wechat)
@@ -51,10 +65,14 @@ function CopyWechat() {
       onClick={copy}
       className="cursor-pointer font-semibold select-text hover:text-strong"
     >
-      <span aria-live="polite">
-        {copied
-          ? `已复制 ${profile.wechat}`
-          : `微信 ${profile.wechat}，点一下复制`}
+      {/* The longer text keeps its room, so that the button stays put. */}
+      <span className="inline-grid text-left *:[grid-area:1/1]">
+        <span aria-hidden className="invisible">
+          {offer}
+        </span>
+        <span aria-live="polite">
+          {copied ? `已复制 ${profile.wechat}` : offer}
+        </span>
       </span>
     </button>
   )

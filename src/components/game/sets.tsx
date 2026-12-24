@@ -1,7 +1,8 @@
 import { useGLTF, useTexture } from "@react-three/drei"
-import { useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
+import { type ThreeElements, useFrame } from "@react-three/fiber"
+import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js"
 
 import { gust } from "@/components/world/foliage"
 import { dusk, mist, night } from "@/components/world/daylight"
@@ -10,7 +11,8 @@ import {
   seeded,
   terrainHeight,
 } from "@/components/world/terrain-shape"
-import { atOrigin, TOWN_URL } from "@/components/world/town"
+import { Arriving } from "@/components/world/arriving"
+import { atOrigin, keepDry, TOWN_URL } from "@/components/world/town"
 import { weathered } from "@/components/world/weathered"
 import { between, reached, useGameStore } from "@/stores/game-store"
 
@@ -22,6 +24,7 @@ import {
   berth,
   berthYaw,
   boxSpot,
+  clothPile,
   eyePole,
   stoolSpot,
   gifts,
@@ -350,6 +353,38 @@ const LINES = [
     colours: [dyes[5], dyes[2], dyes[0], dyes[1]],
   },
 ]
+// Thirty folded bolts of red that nobody came back for.
+const madder = cloth("#8a3328")
+function RedCloth() {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const random = seeded(30)
+    const at = new THREE.Object3D()
+    for (let i = 0; i < 30; i++) {
+      at.position.set(
+        ((i % 3) - 1) * 0.31 + (random() - 0.5) * 0.02,
+        0.035 + Math.floor(i / 3) * 0.066,
+        (random() - 0.5) * 0.03
+      )
+      at.rotation.y = (random() - 0.5) * 0.09
+      at.updateMatrix()
+      ref.current?.setMatrixAt(i, at.matrix)
+    }
+    if (ref.current) ref.current.instanceMatrix.needsUpdate = true
+  }, [])
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[bolt, madder, 30]}
+      position={clothPile.position}
+      rotation-y={clothPile.yaw}
+      castShadow
+      receiveShadow
+    />
+  )
+}
+const bolt = new RoundedBoxGeometry(0.29, 0.062, 0.42, 3, 0.026)
+
 const pinned = (() => {
   const random = seeded(12)
   return Array.from({ length: 8 }, (_, i) => ({
@@ -358,39 +393,75 @@ const pinned = (() => {
     turn: (random() - 0.5) * 0.3,
   }))
 })()
+// What stands in the way is there even when its model never comes.
+const plain = cloth("#7a5a3c")
+const VAT: [number, number, number] = [0.72, 0.6, 0]
+function Standing({
+  name,
+  size: [w, h, d],
+  ...place
+}: { name: string; size: [number, number, number] } & ThreeElements["group"]) {
+  return (
+    <Arriving
+      instead={
+        <group {...place}>
+          <mesh material={plain} position-y={h / 2} castShadow>
+            {d ? (
+              <boxGeometry args={[w, h, d]} />
+            ) : (
+              <cylinderGeometry args={[w / 2, w / 2, h, 24]} />
+            )}
+          </mesh>
+        </group>
+      }
+    >
+      <Thing name={name} {...place} />
+    </Arriving>
+  )
+}
+
 function Yard() {
   const step = useGameStore((state) => state.step)
   if (!reached("wind", step)) return null
   return (
     <>
-      <Thing
+      <Standing
+        size={VAT}
         name="vat_red"
         position={yard.at(-1.05, 0, 0.1)}
         rotation-y={0.4}
       />
-      <Thing
+      <Standing
+        size={VAT}
         name="vat_yellow"
         position={yard.at(0, 0, -0.35)}
         rotation-y={2.1}
       />
-      <Thing name="vat_blue" position={yard.at(1.1, 0, 0.15)} rotation-y={4} />
+      <Standing
+        size={VAT}
+        name="vat_blue"
+        position={yard.at(1.1, 0, 0.15)}
+        rotation-y={4}
+      />
       {LINES.flatMap(({ from, to }) => [from, to]).map((at, i) => (
-        <Thing key={i} name="pole" position={at} />
+        <Standing key={i} size={[0.07, 1.9, 0]} name="pole" position={at} />
       ))}
       {LINES.map((line, i) => (
         <Washing key={i} {...line} />
       ))}
+      <RedCloth />
       <group position={wallSpot.position} rotation-y={wallSpot.yaw}>
-        <Thing name="wall" />
+        <Standing size={[2, 1.4, 0.08]} name="wall" />
         {reached("words", step) &&
           pinned.map(({ x, y, turn }, i) => (
-            <Thing
-              key={i}
-              name="tag"
-              position={[x, y - 0.1, 0.026]}
-              rotation-z={turn}
-              scale={1.25}
-            />
+            <Arriving key={i}>
+              <Thing
+                name="tag"
+                position={[x, y - 0.1, 0.026]}
+                rotation-z={turn}
+                scale={1.25}
+              />
+            </Arriving>
           ))}
       </group>
     </>
@@ -398,7 +469,7 @@ function Yard() {
 }
 
 // Paper tags tumbling over the meadow. When the wind drops they come down.
-function Tags() {
+export function Tags() {
   const step = useGameStore((state) => state.step)
   const ref = useRef<THREE.Group>(null)
   useFrame((state, frame) => {
@@ -444,12 +515,23 @@ function Tags() {
     <group ref={ref}>
       {pinned.map((_, i) => (
         <group key={i}>
-          <Thing name="tag" scale={2.1} />
+          <Arriving instead={<Slip />}>
+            <Thing name="tag" scale={2.1} />
+          </Arriving>
         </group>
       ))}
     </group>
   )
 }
+
+// A plain slip of paper, for when the drawn ones don't arrive: the story
+// can't go on without something to catch.
+const Slip = () => (
+  <mesh position-y={0.1}>
+    <planeGeometry args={[0.2, 0.28]} />
+    <meshBasicMaterial color="#fff6dc" side={THREE.DoubleSide} />
+  </mesh>
+)
 
 // The kite, its line running back to the apprentice's hands.
 const LINE_POINTS = 24
@@ -536,6 +618,7 @@ function useBoat() {
       )
       object.castShadow = true
     })
+    keepDry(boat)
     return boat
   }, [scene])
 }
@@ -547,26 +630,26 @@ function Boats() {
   const boats = useMemo(() => beach.map(() => boat.clone()), [boat])
   const count =
     step === "boats" ? (kite === "big" ? 2 : 4) : step === "show" ? 1 : 0
+  // In a group each, as the model brings a height of its own.
   return (
     <>
       {boats.slice(0, count).map((boat, i) => (
-        <primitive
+        <group
           key={i}
-          object={boat}
           position={[
             beach[i].x,
-            Math.max(-0.12, terrainHeight(beach[i].x, beach[i].z) - 0.04),
+            Math.max(-0.1, terrainHeight(beach[i].x, beach[i].z) - 0.04),
             beach[i].z,
           ]}
           rotation={[0, beach[i].yaw, 0.04]}
-        />
+        >
+          <primitive object={boat} />
+        </group>
       ))}
       {step === "drive" && !aboard.includes("fan") && (
-        <primitive
-          object={boats[3]}
-          position={waiting.fan.clone().setY(-0.14)}
-          rotation-y={0.35}
-        />
+        <group position={waiting.fan.clone().setY(-0.1)} rotation-y={0.35}>
+          <primitive object={boats[3]} />
+        </group>
       )}
     </>
   )
@@ -739,10 +822,20 @@ function Gifts() {
     </>
   )
 }
-const rest = ({ position, yaw }: { position: THREE.Vector3; yaw: number }) => ({
-  position,
-  "rotation-y": yaw,
-})
+// Set down flat on the slope, whichever way it runs.
+const rest = ({ position, yaw }: { position: THREE.Vector3; yaw: number }) => {
+  const { x, z } = position
+  const e = 0.45
+  const rise = (dx: number, dz: number) =>
+    (terrainHeight(x + dx, z + dz) - terrainHeight(x - dx, z - dz)) / (2 * e)
+  const up = new THREE.Vector3(-rise(e, 0), 1, -rise(0, e)).normalize()
+  const quaternion = new THREE.Quaternion()
+    .setFromUnitVectors(new THREE.Vector3(0, 1, 0), up)
+    .multiply(
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
+    )
+  return { position: position.clone().setY(position.y - 0.03), quaternion }
+}
 
 const soot = new THREE.MeshBasicMaterial({
   color: "#17110e",
@@ -841,32 +934,35 @@ function Pages() {
   )
 }
 
-// Everything the later chapters put on the island.
+// Everything the later chapters put on the island. Each waits for its own
+// download, so that one that fails takes nothing else with it.
 export function Sets() {
   const step = useGameStore((state) => state.step)
-  return (
-    <>
-      <Berth />
-      <FarLights />
-      <Yard />
-      <Tags />
-      <Kite />
-      <Boats />
-      <Theatre />
-      <Footprints />
-      <Gifts />
-      {between("offers", "free", step) && <Firebox />}
-      {reached("climb", step) && (
-        <Thing name="log" position={logSpot} rotation-y={0.7} />
-      )}
-      <Pages />
+  const pieces: Record<string, ReactNode> = {
+    berth: <Berth />,
+    lights: <FarLights />,
+    yard: <Yard />,
+    kite: <Kite />,
+    boats: <Boats />,
+    theatre: <Theatre />,
+    footprints: <Footprints />,
+    gifts: <Gifts />,
+    firebox: between("offers", "free", step) && <Firebox />,
+    log: reached("climb", step) && (
+      <Thing name="log" position={logSpot} rotation-y={0.7} />
+    ),
+    pages: <Pages />,
+    bar: (
       <Thing name="bar" position={barSpot.position} rotation-y={barSpot.yaw} />
-      {seats.map(
-        ({ position, yaw, bench }, i) =>
-          bench && (
-            <Thing key={i} name="bench" position={position} rotation-y={yaw} />
-          )
-      )}
-    </>
-  )
+    ),
+    seats: seats.map(
+      ({ position, yaw, bench }, i) =>
+        bench && (
+          <Thing key={i} name="bench" position={position} rotation-y={yaw} />
+        )
+    ),
+  }
+  return Object.entries(pieces).map(([name, piece]) => (
+    <Arriving key={name}>{piece}</Arriving>
+  ))
 }
