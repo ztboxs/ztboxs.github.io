@@ -1,28 +1,19 @@
 import { useProgress } from "@react-three/drei"
-import {
-  BookOpenTextIcon,
-  CastleIcon,
-  MapPinIcon,
-  SparklesIcon,
-} from "lucide-react"
 import { AnimatePresence, motion } from "motion/react"
 import { lazy, Suspense, useEffect, useState } from "react"
 
-import { DialFace } from "@/components/magic/dial-face"
+import { titleLines } from "@/components/sections/hero"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
-import { Button } from "@/components/ui/button"
-import { art } from "@/content/art"
-import { hero, profile, sections } from "@/content/site"
+import { doors, hero, profile } from "@/content/site"
 import { useWorldStore } from "@/stores/world-store"
 
+import { DialFace } from "./dial-face"
 import { PlacePanel } from "./place-panel"
 
 const WorldScene = lazy(() => import("@/components/world/world-scene"))
 
-const ease = [0.22, 1, 0.36, 1] as const
-
-const doorFor = (target: string) =>
-  sections.find((section) => section.id === target)?.door ?? null
+const ease = [0.2, 0.8, 0.2, 1] as const
+const wide = () => matchMedia("(min-width: 768px)").matches
 
 // The castle on its island, to walk around and open doors in.
 export function ExploreView() {
@@ -47,6 +38,7 @@ export function ExploreView() {
   )
 }
 
+// A door that opens as far as the island has loaded.
 function Loading() {
   const { active, progress } = useProgress()
   const [ready, setReady] = useState(false)
@@ -60,20 +52,21 @@ function Loading() {
     <AnimatePresence>
       {!ready && (
         <motion.div
-          className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-paper"
+          data-tone="room"
+          className="absolute inset-0 z-50 flex flex-col items-center justify-center gap-7 bg-ground"
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8 }}
         >
-          <motion.img
-            src={art.dial.src}
-            alt=""
-            className="size-24"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-          />
-          <p className="text-sm tracking-widest text-muted-foreground">
-            城堡正在走过来 · {Math.round(progress)}%
-          </p>
+          <div
+            data-tone="harbor"
+            className="flex h-44 w-24 justify-start overflow-hidden bg-[#14282b]"
+          >
+            <div
+              className="h-full bg-(image:--view) transition-[width] duration-500 ease-door"
+              style={{ width: `${Math.max(3, progress)}%` }}
+            />
+          </div>
+          <p className="text-soft">城堡正在走过来，{Math.round(progress)}%</p>
         </motion.div>
       )}
     </AnimatePresence>
@@ -84,112 +77,107 @@ function TopBar() {
   const intro = useWorldStore((state) => state.intro)
   const setMode = useWorldStore((state) => state.setMode)
   const setFocus = useWorldStore((state) => state.setFocus)
+  const plaque =
+    "pointer-events-auto cursor-pointer rounded-[3px] bg-ground px-4 leading-11 transition-colors hover:text-strong"
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-3 p-4 md:p-6">
-      <AnimatePresence>
-        {!intro && (
-          <motion.button
-            type="button"
-            onClick={() => {
-              setFocus(null)
-              useWorldStore.setState({ intro: true })
-            }}
-            className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-paper/85 px-3.5 py-2 text-sm font-bold tracking-widest text-ink shadow-sm ring-1 ring-paper-edge backdrop-blur"
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-          >
-            <CastleIcon className="size-4" />
-            {profile.name}
-            <span className="font-normal text-muted-foreground">
-              {hero.identity[0]}
-            </span>
-          </motion.button>
-        )}
-      </AnimatePresence>
-      <Button
-        variant="outline"
+    <header
+      data-tone="room"
+      className="pointer-events-none absolute inset-x-0 top-0 z-31 flex items-start justify-between gap-3 p-4 text-[15px] md:p-5"
+    >
+      {!intro && (
+        <button
+          type="button"
+          onClick={() => {
+            setFocus(null)
+            useWorldStore.setState({ intro: true })
+          }}
+          className={plaque}
+        >
+          <span className="font-display text-xl">{profile.name}</span>
+          <span className="ml-3 text-soft max-sm:hidden">
+            {hero.identity[0]}
+          </span>
+        </button>
+      )}
+      <button
+        type="button"
         onClick={() => setMode("read")}
-        className="pointer-events-auto ml-auto h-9 rounded-full bg-paper/85 px-3.5 backdrop-blur"
+        className={`${plaque} ml-auto`}
       >
-        <BookOpenTextIcon data-icon="inline-start" />
         阅读模式
-      </Button>
+      </button>
     </header>
   )
 }
 
-// The opening title card: who this is, and two ways in.
+// The opening page beside the island: who this is, and where to go.
 function IntroCard() {
   const dismissIntro = useWorldStore((state) => state.dismissIntro)
   const setFocus = useWorldStore((state) => state.setFocus)
   const setMode = useWorldStore((state) => state.setMode)
+  const shut = wide() ? "inset(0% 100% 0% 0%)" : "inset(100% 0% 0% 0%)"
   return (
     <motion.section
+      data-tone="room"
       aria-labelledby="intro-title"
-      className="absolute inset-x-3 bottom-3 z-30 max-h-[62svh] overflow-y-auto rounded-[1.75rem] bg-paper/92 p-5 shadow-[0_24px_60px_-24px_rgb(20_30_60/0.55)] ring-1 ring-paper-edge backdrop-blur-md md:inset-x-auto md:top-24 md:bottom-auto md:left-6 md:max-h-none md:w-[30rem] md:p-7"
-      initial={{ opacity: 0, y: 24, filter: "blur(10px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      exit={{ opacity: 0, y: 16, filter: "blur(8px)" }}
-      transition={{ duration: 0.9, ease, delay: 0.3 }}
+      className="absolute inset-x-0 bottom-0 z-32 max-h-[72svh] overflow-y-auto bg-ground p-5 pb-7 md:inset-y-0 md:right-auto md:flex md:max-h-none md:w-[min(33rem,42vw)] md:flex-col md:justify-center md:px-[clamp(28px,3.4vw,52px)] md:py-10"
+      initial={{ clipPath: shut }}
+      animate={{ clipPath: "inset(0% 0% 0% 0%)" }}
+      exit={{ clipPath: shut }}
+      transition={{ duration: 0.8, ease }}
     >
-      <div className="pointer-events-none absolute inset-0 rounded-[inherit] paper-grain opacity-25 mix-blend-multiply" />
-      <div className="relative flex flex-col gap-4">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm tracking-wider text-ink/75">
-          {hero.identity.map((item, i) => (
-            <span key={item} className="inline-flex items-center gap-2">
-              {i > 0 && <span className="text-gold">✦</span>}
-              {item}
-            </span>
-          ))}
-          <span className="inline-flex items-center gap-1 text-ink/60">
-            <MapPinIcon className="size-3.5" />
-            {profile.location}
+      <p className="flex flex-wrap items-baseline gap-x-[0.9em] text-[15px] text-soft">
+        <span className="font-display text-[28px] leading-none text-ink">
+          {profile.name}
+        </span>
+        {hero.identity.join("、")}
+      </p>
+      <h1
+        id="intro-title"
+        className="mt-5 mb-[0.6em] text-[clamp(30px,8.4vw,42px)] leading-[1.18] tracking-[-0.01em] md:mt-[5vh] md:text-[clamp(32px,3.3vw,50px)]"
+      >
+        {titleLines.map((line) => (
+          <span key={line} className="block whitespace-nowrap">
+            {line}
           </span>
-        </p>
-        <h1
-          id="intro-title"
-          className="text-[1.7rem] leading-snug font-bold tracking-wide text-ink md:text-[2.1rem]"
-        >
-          {hero.title.split(/(?<=，)/).map((line) => (
-            <span key={line} className="block">
-              {line}
-            </span>
-          ))}
-        </h1>
-        <p className="leading-7 text-ink/90">{hero.intro}</p>
-        <p className="rounded-2xl bg-secondary/80 p-3.5 text-sm leading-7 text-ink ring-1 ring-paper-edge">
-          <span className="mb-0.5 flex items-center gap-1.5 text-xs font-bold tracking-widest text-door-hearth">
-            <SparklesIcon className="size-3.5" />
-            正在寻找
-          </span>
-          {hero.intent}
-        </p>
-        <div className="flex flex-wrap gap-2.5 pt-1">
-          <Button onClick={dismissIntro} className="h-10 rounded-full px-5">
-            走进城堡的岛
-          </Button>
-          {hero.actions.map((action) => {
-            const door = doorFor(action.target)
-            return door ? (
-              <Button
-                key={action.target}
-                variant="outline"
-                onClick={() => setFocus(door)}
-                className="h-10 rounded-full bg-paper px-4"
-              >
-                {action.label}
-              </Button>
-            ) : null
-          })}
-          <Button
-            variant="ghost"
-            onClick={() => setMode("read")}
-            className="h-10 rounded-full px-3 text-muted-foreground"
+        ))}
+      </h1>
+      <p className="text-[15px] leading-[1.8] text-soft md:text-base md:leading-[1.9]">
+        {hero.intro}
+      </p>
+      <p className="mt-[0.8em] text-[15px] leading-[1.8] md:text-base md:leading-[1.9]">
+        {hero.intent}
+      </p>
+      <nav
+        aria-label="去哪里"
+        className="mt-2 flex flex-wrap gap-x-5 md:mt-[4vh]"
+      >
+        {doors.map((door) => (
+          <button
+            key={door.id}
+            type="button"
+            onClick={() => setFocus(door.id)}
+            className="cursor-pointer font-display text-[22px] leading-11 transition-colors hover:text-strong md:leading-12"
           >
-            直接阅读全文
-          </Button>
-        </div>
+            {door.label}
+          </button>
+        ))}
+      </nav>
+      <div className="mt-2 flex flex-wrap items-center gap-x-7 gap-y-2 md:mt-[3vh]">
+        <button
+          type="button"
+          onClick={dismissIntro}
+          className="cursor-pointer rounded-[3px] bg-strong px-5.5 text-base leading-12 font-semibold text-on-strong transition-[filter] hover:brightness-110"
+        >
+          在岛上走走
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode("read")}
+          className="cursor-pointer text-base leading-12 font-semibold text-strong"
+        >
+          直接阅读全文
+        </button>
       </div>
     </motion.section>
   )
@@ -205,7 +193,8 @@ function Hint() {
     <AnimatePresence>
       {shown && (
         <motion.p
-          className="pointer-events-none absolute inset-x-0 top-20 z-20 mx-auto w-fit rounded-full bg-ink/70 px-4 py-2 text-center text-sm text-paper backdrop-blur md:top-auto md:bottom-8"
+          data-tone="room"
+          className="pointer-events-none absolute inset-x-0 top-20 z-20 mx-auto w-fit rounded-[3px] bg-ground px-4 py-1.5 text-center text-sm md:top-auto md:bottom-8"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}
@@ -225,8 +214,8 @@ function WorldDial() {
   return (
     <nav
       aria-label="城堡之门"
-      className="absolute right-3 bottom-3 z-30 data-[hidden=true]:max-md:hidden md:right-auto md:bottom-6 md:left-6"
-      // On phones the intro card and the open page need the whole width.
+      className="absolute right-3 bottom-3 z-30 data-[hidden=true]:hidden md:right-auto md:bottom-6 md:left-6"
+      // The opening page and an open door have the same links in words.
       data-hidden={focus !== null || intro}
     >
       <DialFace
@@ -240,7 +229,7 @@ function WorldDial() {
             setFocus(focus === door.id ? null : door.id)
           },
         })}
-        hint={(door) => `${door.name} · ${door.label}`}
+        hint={(door) => door.label}
       />
     </nav>
   )

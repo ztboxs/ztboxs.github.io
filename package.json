@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/fonts.mjs --check && tsc -b && vite build",
+    "fonts": "node scripts/fonts.mjs",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "tsc --noEmit",
@@ -21,7 +22,6 @@
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.0",
     "lucide-react": "^1.61.0",
-    "lxgw-wenkai-screen-webfont": "^1.7.0",
     "motion": "^14.5.0",
     "postprocessing": "^6.39.6",
     "react": "^19.3.0",
@@ -45,6 +45,7 @@
     "globals": "^17",
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
+    "subset-font": "^2.10.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8",
     "vite": "^8"

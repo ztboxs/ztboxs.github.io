@@ -9,58 +9,46 @@ export const profile = {
   github: "https://github.com/ztboxs",
 }
 
-// The castle door's dial has four colours; each opens onto one place.
+// The castle door's dial has four colours; each opens onto one place, and each
+// place holds one page. In reading order. `angle` is where the colour sits on
+// the dial image.
 export const doors = [
   {
     id: "harbor",
     name: "港口",
-    color: "var(--door-harbor)",
     target: "projects",
     label: "精选项目",
+    title: "精选项目",
     angle: 45,
-  },
-  {
-    id: "hearth",
-    name: "炉火",
-    color: "var(--door-hearth)",
-    target: "about",
-    label: "关于我",
-    angle: 135,
   },
   {
     id: "meadow",
     name: "原野",
-    color: "var(--door-meadow)",
     target: "explorations",
     label: "其他经历",
+    title: "其他经历与探索",
     angle: 225,
+  },
+  {
+    id: "hearth",
+    name: "炉火",
+    target: "about",
+    label: "关于我",
+    title: "关于我",
+    angle: 135,
   },
   {
     id: "night",
     name: "星夜",
-    color: "var(--door-night)",
     target: "contact",
     label: "经历与联系",
+    title: "走过的路",
     angle: 315,
   },
 ] as const
 
-export type DoorId = (typeof doors)[number]["id"]
-
-export const sections = [
-  { id: "home", label: "首页", door: null },
-  { id: "projects", label: "精选项目", door: "harbor" },
-  { id: "explorations", label: "其他经历", door: "meadow" },
-  { id: "about", label: "关于我", door: "hearth" },
-  { id: "timeline", label: "经历时间线", door: "night" },
-  { id: "contact", label: "联系与合作", door: "night" },
-] as const satisfies readonly {
-  id: string
-  label: string
-  door: DoorId | null
-}[]
-
-export type SectionId = (typeof sections)[number]["id"]
+export type Door = (typeof doors)[number]
+export type DoorId = Door["id"]
 
 export const hero = {
   identity: ["技术负责人", "全栈开发", "AI 产品实践"],
@@ -69,14 +57,9 @@ export const hero = {
     "我是艾伦，目前在上海。我有独立产品和早期创业团队的研发经历，工作涉及产品设计、App、后端、AI 服务及设备接入。我习惯先弄清用户和问题，再确定首版范围，亲自参与实现，并根据实际体验调整。",
   intent:
     "正在寻找合适的 AI 创业团队，开放技术负责人、早期核心研发及技术合伙人机会，优先考虑有固定薪酬的全职合作。",
-  actions: [
-    { label: "查看项目", target: "projects" },
-    { label: "关于我", target: "about" },
-    { label: "联系我", target: "contact" },
-  ] satisfies { label: string; target: SectionId }[],
 }
 
-// 素材：没有 src 时显示为“待补”占位。补齐真实素材后填写 src（视频可加 poster），
+// 素材：在“看真实素材”弹窗里展示，没有 src 时写明“待补”。补齐真实素材后填写 src（视频可加 poster），
 // 并删除 label 里的“待补”字样。
 export type Media = {
   kind: "image" | "video"
@@ -292,7 +275,6 @@ export type Exploration = {
   role?: string
   status: string
   body: string[]
-  highlights?: string[]
   media?: Media[]
 }
 
@@ -318,7 +300,6 @@ export const explorations: Exploration[] = [
     body: [
       "围绕鸡尾酒爱好者的日常需求，开发配方浏览、分步制作与饮用记录功能，探索从了解一款酒、尝试制作到记录体验的完整过程。AI 辅助作为探索方向保留。",
     ],
-    highlights: ["配方浏览", "制作步骤", "饮用记录"],
     media: [
       { kind: "image", label: "待补：配方浏览截图" },
       { kind: "image", label: "待补：制作步骤或饮用记录截图" },

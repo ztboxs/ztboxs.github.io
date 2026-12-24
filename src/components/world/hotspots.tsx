@@ -1,9 +1,9 @@
 import { Html } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
+import { type RefObject, useMemo, useRef } from "react"
 import * as THREE from "three"
 
-import { doors, type DoorId } from "@/content/site"
+import { doors, type Door, type DoorId } from "@/content/site"
 import { useWorldStore } from "@/stores/world-store"
 
 import { CASTLE_MARKER_HEIGHT, castleAt, doorPlaces } from "./places"
@@ -18,7 +18,13 @@ const lanternColours: Record<DoorId, string> = {
 
 // A small floating lantern in the door's colour with its name beneath, so
 // every place on the island can be found and opened.
-function Marker({ door }: { door: (typeof doors)[number] }) {
+type MarkerProps = {
+  door: Door
+  // Where the names go. Without a fixed place drei mounts them twice.
+  labels: RefObject<HTMLElement>
+}
+
+function Marker({ door, labels }: MarkerProps) {
   const lantern = useRef<THREE.Mesh>(null)
   const focus = useWorldStore((state) => state.focus)
   const setFocus = useWorldStore((state) => state.setFocus)
@@ -42,26 +48,28 @@ function Marker({ door }: { door: (typeof doors)[number] }) {
       <mesh ref={lantern} material={material} visible={!open}>
         <icosahedronGeometry args={[0.32, 2]} />
       </mesh>
-      <Html center position={[0, -1.1, 0]} zIndexRange={[30, 0]}>
+      <Html
+        portal={labels}
+        center
+        position={[0, -1.1, 0]}
+        zIndexRange={[30, 0]}
+      >
         <button
           type="button"
           onClick={() => setFocus(door.id)}
           aria-label={`${door.name}之门，前往${door.label}`}
           data-open={open}
-          className="flex cursor-pointer items-center gap-2 rounded-full bg-paper/90 px-3 py-1.5 text-sm whitespace-nowrap text-ink shadow-[0_6px_18px_-6px_rgb(20_30_60/0.5)] ring-1 ring-paper-edge backdrop-blur transition hover:-translate-y-0.5 hover:bg-paper data-[open=true]:pointer-events-none data-[open=true]:opacity-0"
+          data-tone="room"
+          className="pointer-events-auto cursor-pointer rounded-[3px] bg-ground px-3 text-[15px] leading-9 whitespace-nowrap transition-[color,opacity] hover:text-strong data-[open=true]:pointer-events-none data-[open=true]:opacity-0"
         >
-          <span
-            className="size-2.5 rounded-full ring-2 ring-white/70"
-            style={{ backgroundColor: door.color }}
-          />
-          {door.name}之门 · {door.label}
+          {door.label}
         </button>
       </Html>
     </>
   )
 }
 
-function CastleMarker({ door }: { door: (typeof doors)[number] }) {
+function CastleMarker(props: MarkerProps) {
   const group = useRef<THREE.Group>(null)
   useFrame((state) => {
     if (!group.current) return
@@ -70,20 +78,20 @@ function CastleMarker({ door }: { door: (typeof doors)[number] }) {
   })
   return (
     <group ref={group}>
-      <Marker door={door} />
+      <Marker {...props} />
     </group>
   )
 }
 
-export function Hotspots() {
+export function Hotspots({ labels }: Pick<MarkerProps, "labels">) {
   return (
     <>
       {doors.map((door) =>
         door.id === "hearth" ? (
-          <CastleMarker key={door.id} door={door} />
+          <CastleMarker key={door.id} door={door} labels={labels} />
         ) : (
           <group key={door.id} position={doorPlaces[door.id].marker}>
-            <Marker door={door} />
+            <Marker door={door} labels={labels} />
           </group>
         )
       )}

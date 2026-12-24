@@ -1,18 +1,8 @@
-import {
-  BookOpenIcon,
-  Building2Icon,
-  CalendarDaysIcon,
-  ChevronDownIcon,
-  UserRoundIcon,
-} from "lucide-react"
-import { motion } from "motion/react"
+import { ChevronDownIcon } from "lucide-react"
 import { useState } from "react"
 
-import { Reveal } from "@/components/magic/reveal"
-import { MediaFrame } from "@/components/site/media-frame"
-import { Section } from "@/components/site/section"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
+import { Facts, Paragraphs } from "@/components/site/facts"
+import { MaterialViewer } from "@/components/site/material-viewer"
 import {
   Collapsible,
   CollapsibleContent,
@@ -23,188 +13,93 @@ import {
   type DetailBlock,
   type FeaturedProject,
 } from "@/content/site"
-import { ornaments } from "@/content/art"
-
-const tilts = [-3, 2.5, -1.5]
+import { cn } from "@/lib/utils"
 
 export function FeaturedProjects() {
   return (
-    <Section
-      id="projects"
-      title="精选项目"
-      kicker="from the harbour"
-      ornament={ornaments.sailboat}
-    >
-      <div className="relative z-10 mx-auto flex max-w-5xl flex-col gap-14 px-5 md:px-8">
-        {featuredProjects.map((project, index) => (
-          <Reveal key={project.id}>
-            <ProjectPage project={project} index={index} />
-          </Reveal>
-        ))}
-      </div>
-    </Section>
+    <div className="flex flex-col gap-27 @min-[52rem]/page:gap-[clamp(110px,20vh,210px)]">
+      {featuredProjects.map((project) => (
+        <Project key={project.id} project={project} />
+      ))}
+    </div>
   )
 }
 
-function ProjectPage({
-  project,
-  index,
-}: {
-  project: FeaturedProject
-  index: number
-}) {
+// The name stays beside the reader while the words go by.
+function Project({ project }: { project: FeaturedProject }) {
   const [open, setOpen] = useState(false)
+  const chinese = /[一-龥]/.test(project.name)
 
   return (
-    <article
-      aria-labelledby={`${project.id}-name`}
-      className="relative overflow-hidden rounded-3xl bg-paper text-card-foreground shadow-[0_24px_60px_-28px_rgb(30_40_70/0.55)] ring-1 ring-paper-edge"
-    >
-      <div className="pointer-events-none absolute inset-0 paper-grain opacity-25 mix-blend-multiply" />
-      <div className="absolute inset-y-0 left-0 w-1.5 bg-door-harbor/80" />
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-linear-to-r from-transparent via-gold/35 to-transparent"
-        animate={open ? { x: ["0%", "400%"] } : { x: "0%" }}
-        transition={{ duration: 1.1, ease: "easeInOut" }}
-      />
-
-      <div className="relative grid gap-8 p-6 md:grid-cols-[1fr_15rem] md:gap-10 md:p-10">
-        <div className="flex min-w-0 flex-col gap-5">
-          <header className="flex flex-col gap-2">
-            <span className="font-fell text-sm text-door-harbor italic">
-              No. {String(index + 1).padStart(2, "0")}
-            </span>
-            <h3
-              id={`${project.id}-name`}
-              className="text-3xl font-bold tracking-wide md:text-4xl"
-            >
-              {project.name}
-            </h3>
-            <p className="text-lg text-ink/80">{project.subtitle}</p>
-          </header>
-
-          <dl className="flex flex-col gap-1.5 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:gap-x-6">
-            <div className="flex items-center gap-1.5">
-              <dt className="sr-only">时间</dt>
-              <CalendarDaysIcon className="size-4" />
-              <dd className="font-fell text-base not-italic">
-                {project.period}
-              </dd>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <dt className="sr-only">角色</dt>
-              <UserRoundIcon className="size-4" />
-              <dd>{project.role}</dd>
-            </div>
-          </dl>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs tracking-widest text-muted-foreground">
-              实际阶段
-            </span>
-            {project.stage.map((stage) => (
-              <Badge
-                key={stage}
-                variant="outline"
-                className="h-6 rounded-full border-door-harbor/40 bg-door-harbor/8 px-2.5 text-door-harbor"
-              >
-                {stage}
-              </Badge>
-            ))}
-          </div>
-
-          <div className="flex flex-col gap-3 text-base leading-8">
-            {project.summary.map((paragraph) => (
-              <p key={paragraph}>{paragraph}</p>
-            ))}
-          </div>
-
-          <Collapsible open={open} onOpenChange={setOpen}>
-            <CollapsibleTrigger
-              render={
-                <Button
-                  variant="outline"
-                  className="h-9 rounded-full bg-paper px-4"
-                />
-              }
-            >
-              <BookOpenIcon data-icon="inline-start" />
-              {open ? "合上案例" : "翻开完整案例"}
-              <ChevronDownIcon
-                data-icon="inline-end"
-                className="transition-transform duration-300 group-aria-expanded/button:rotate-180"
-              />
-            </CollapsibleTrigger>
-            <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-500 ease-out data-ending-style:h-0 data-starting-style:h-0">
-              <div className="flex flex-col gap-7 pt-7">
-                {project.details.map((block) => (
-                  <DetailSection key={block.title} block={block} />
-                ))}
-                {project.companyMilestone && (
-                  <aside className="rounded-2xl border border-dashed border-paper-edge bg-muted/60 p-4">
-                    <h4 className="mb-1 flex items-center gap-1.5 text-sm font-bold tracking-widest text-muted-foreground">
-                      <Building2Icon className="size-4" />
-                      {project.companyMilestone.title}
-                    </h4>
-                    <p className="leading-7">{project.companyMilestone.body}</p>
-                  </aside>
-                )}
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
+    <article className="two-columns gap-y-6.5">
+      <header className="self-start @min-[52rem]/page:sticky @min-[52rem]/page:top-23">
+        <h3
+          className={cn(
+            "-ml-[0.04em] tracking-[-0.02em]",
+            chinese
+              ? "text-[clamp(34px,8.6cqw,52px)] leading-[1.12] @min-[52rem]/page:text-[clamp(36px,4.9cqw,62px)]"
+              : "text-[clamp(42px,11cqw,64px)] leading-none @min-[52rem]/page:text-[clamp(40px,6.4cqw,82px)]"
+          )}
+        >
+          {project.name}
+        </h3>
+        <p className="mt-[0.8em] text-[19px] leading-[1.7]">
+          {project.subtitle}
+        </p>
+        <Facts
+          period={project.period}
+          role={project.role}
+          stage={project.stage.join("，")}
+        />
+      </header>
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <Paragraphs items={project.summary} />
+        <div className="mt-[2em] flex flex-wrap items-center gap-x-7.5 gap-y-3">
+          <MaterialViewer name={project.name} media={project.media} />
+          <CollapsibleTrigger className="group flex cursor-pointer items-center gap-2 text-base leading-12 font-semibold text-strong">
+            {open ? "收起" : "读完整经过"}
+            <ChevronDownIcon className="size-4 transition-transform duration-400 ease-door group-aria-expanded:rotate-180" />
+          </CollapsibleTrigger>
         </div>
-
-        <div className="grid grid-cols-2 content-start gap-x-4 gap-y-6 sm:grid-cols-3 md:grid-cols-1 md:gap-y-7 md:pt-8">
-          {project.media.map((media, i) => (
-            <MediaFrame
-              key={media.label}
-              media={media}
-              project={project.name}
-              tilt={tilts[i % tilts.length]}
-            />
+        <CollapsibleContent className="h-(--collapsible-panel-height) overflow-hidden transition-[height] duration-500 ease-door data-ending-style:h-0 data-starting-style:h-0">
+          {project.details.map((block) => (
+            <Part key={block.title} block={block} />
           ))}
-        </div>
-      </div>
+          {project.companyMilestone && (
+            <section className="pt-[2.9em] text-soft">
+              <PartTitle>{project.companyMilestone.title}</PartTitle>
+              <Paragraphs items={[project.companyMilestone.body]} />
+            </section>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
     </article>
   )
 }
 
-function DetailSection({ block }: { block: DetailBlock }) {
+function PartTitle({ children }: { children: React.ReactNode }) {
+  return <h4 className="mb-[0.55em] text-[26px] leading-[1.35]">{children}</h4>
+}
+
+function Part({ block }: { block: DetailBlock }) {
   return (
-    <section className="flex flex-col gap-2.5">
-      <h4 className="flex items-center gap-2 text-sm font-bold tracking-widest text-door-harbor">
-        <span className="h-px w-5 bg-door-harbor/60" />
-        {block.title}
-      </h4>
-      {block.kind === "list" && (
-        <ul className="flex flex-col gap-2 leading-7">
+    <section className="pt-[2.9em]">
+      <PartTitle>{block.title}</PartTitle>
+      {block.kind === "list" ? (
+        <ul>
           {block.items.map((item) => (
-            <li key={item} className="flex gap-2.5">
-              <span
-                aria-hidden
-                className="mt-[0.7rem] size-1.5 shrink-0 rotate-45 bg-gold"
-              />
+            <li key={item} className="max-w-[36em] not-first:mt-[0.55em]">
               {item}
             </li>
           ))}
         </ul>
-      )}
-      {block.kind === "text" &&
-        block.body.map((paragraph) => (
-          <p key={paragraph} className="leading-8">
-            {paragraph}
-          </p>
-        ))}
-      {block.kind === "case" && (
-        <div className="rounded-2xl bg-secondary/70 p-4 ring-1 ring-paper-edge md:p-5">
-          <p className="mb-2 font-bold">“{block.caseTitle}”</p>
-          {block.body.map((paragraph) => (
-            <p key={paragraph} className="leading-8">
-              {paragraph}
-            </p>
-          ))}
-        </div>
+      ) : (
+        <>
+          {block.kind === "case" && (
+            <p className="mb-[1.05em] font-semibold">{block.caseTitle}</p>
+          )}
+          <Paragraphs items={block.body} />
+        </>
       )}
     </section>
   )
