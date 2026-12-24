@@ -4,6 +4,8 @@ import { type RefObject, useEffect, useMemo } from "react"
 import * as THREE from "three"
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js"
 
+import { stage } from "./stage"
+
 // The apprentice repairer: Quaternius' free character, outfit and animation
 // packs (CC0), put together and reshaped into a youngster by hero.mjs.
 const MODEL_URL = "/models/apprentice.glb"
@@ -32,7 +34,7 @@ const brass = new THREE.MeshStandardMaterial({
 
 // As much light from the sky as the houses get, so a face in the shade can
 // still be read.
-function lit(source: THREE.MeshStandardMaterial) {
+export function lit(source: THREE.MeshStandardMaterial) {
   const material = source.clone()
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -102,7 +104,7 @@ function Pack() {
 
 export function Apprentice({ speed }: { speed: RefObject<number> }) {
   const { scene, animations } = useGLTF(MODEL_URL, false, true)
-  const { model, mixer, actions, back } = useMemo(() => {
+  const { model, mixer, actions, fix, back } = useMemo(() => {
     const model = clone(scene)
     model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return
@@ -117,16 +119,34 @@ export function Apprentice({ speed }: { speed: RefObject<number> }) {
       const clip = animations.find((clip) => clip.name === name)!
       return mixer.clipAction(clip).setEffectiveWeight(name === "idle" ? 1 : 0)
     })
-    return { model, mixer, actions, back: model.getObjectByName("spine_03")! }
+    const fix = mixer
+      .clipAction(animations.find((clip) => clip.name === "fix")!)
+      .setEffectiveWeight(0)
+    return {
+      model,
+      mixer,
+      actions,
+      fix,
+      back: model.getObjectByName("spine_03")!,
+    }
   }, [scene, animations])
 
   useEffect(() => {
     actions.forEach((action) => action.play())
+    fix.play()
     return () => void mixer.stopAllAction()
-  }, [actions, mixer])
+  }, [actions, fix, mixer])
 
   useFrame((_, delta) => {
     const now = speed.current
+    // Down on one knee to work on something, once standing still.
+    const kneel = THREE.MathUtils.damp(
+      fix.getEffectiveWeight(),
+      stage.hero.act === "fix" && now < 0.3 ? 1 : 0,
+      7,
+      delta
+    )
+    fix.setEffectiveWeight(kneel)
     const above = GAITS.findIndex((gait) => gait.at > now)
     const high = above < 0 ? GAITS.length - 1 : Math.max(1, above)
     const low = high - 1
@@ -136,7 +156,8 @@ export function Apprentice({ speed }: { speed: RefObject<number> }) {
       1
     )
     actions.forEach((action, i) => {
-      const target = i === high ? share : i === low ? 1 - share : 0
+      const target =
+        (i === high ? share : i === low ? 1 - share : 0) * (1 - kneel)
       const weight = THREE.MathUtils.damp(
         action.getEffectiveWeight(),
         target,

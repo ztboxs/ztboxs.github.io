@@ -106,10 +106,10 @@ function Barrel({ position }: { position: [number, number, number] }) {
 }
 
 // Lamps and barrels along the quay's edge, by how far along the street.
-const LAMPS = [0.14, 0.4, 0.66, 0.9]
+const LAMPS = [0.14, 0.44, 0.78, 0.97]
 
 // Where they stand, for the game to walk round.
-export const lampPosts = LAMPS.map((t) => onQuay(t, 2))
+export const lampPosts = LAMPS.map((t) => onQuay(t, 2.45))
 export const barrels = [0.29, 0.313, 0.336].map((t) => onQuay(t, 1.9, 0.35))
 
 function Harbour() {

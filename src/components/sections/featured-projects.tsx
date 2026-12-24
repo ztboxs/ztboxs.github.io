@@ -26,8 +26,14 @@ export function FeaturedProjects() {
 }
 
 // The name stays beside the reader while the words go by.
-function Project({ project }: { project: FeaturedProject }) {
-  const [open, setOpen] = useState(false)
+export function Project({
+  project,
+  unfolded = false,
+}: {
+  project: FeaturedProject
+  unfolded?: boolean
+}) {
+  const [open, setOpen] = useState(unfolded)
   const chinese = /[一-龥]/.test(project.name)
 
   return (

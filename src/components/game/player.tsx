@@ -14,9 +14,14 @@ import * as THREE from "three"
 import { terrainHeight } from "@/components/world/terrain-shape"
 import { fromQuay } from "@/components/world/town"
 
+import { game, reached } from "@/stores/game-store"
+
 import { Apprentice } from "./apprentice"
+import { leanShot } from "./chapters"
+import { advance } from "./script"
 import type { Keys } from "./keys"
 import type { Foot } from "./solids"
+import { stage } from "./stage"
 
 const PACE = 2.6
 const HURRY = 4.6
@@ -34,6 +39,17 @@ const FEET = HALF_HEIGHT + RADIUS + SKIN
 // ?at=x,z starts somewhere else, for checking a place.
 const landing = (() => {
   const at = new URLSearchParams(location.search).get("at")
+  // A saved game goes on where it was left.
+  const saved = game.get()
+  if (!at && saved.at && reached("pile", saved.step)) {
+    const [x, y, z] = saved.at
+    // Never inside a hill, should the island have changed since.
+    return new THREE.Vector3(
+      x,
+      Math.max(y, terrainHeight(x, z) + FEET + 0.1),
+      z
+    )
+  }
   if (!at) return fromQuay(7.6, 0).setY(1.13 + FEET)
   const [x, z] = at.split(",").map(Number)
   return new THREE.Vector3(x, terrainHeight(x, z) + FEET + 0.3, z)
@@ -160,6 +176,8 @@ export function Player({
       const held = event.timeStamp - from.at
       from = null
       if (moved > 6 || held > 500) return
+      // During a scene a click means: go on.
+      if (game.get().busy) return advance()
       const box = canvas.getBoundingClientRect()
       caster.setFromCamera(
         new THREE.Vector2(
@@ -263,13 +281,28 @@ export function Player({
     // Where the figure is drawn, which is smoother than the physics' steps.
     const at = figure.current.parent!.getWorldPosition(spare.at)
     const pressed = keys()
+    const { busy, book } = game.get()
+    const { hero } = stage
     const steering =
-      pressed.forward || pressed.back || pressed.left || pressed.right
+      !busy &&
+      !book &&
+      (pressed.forward || pressed.back || pressed.left || pressed.right)
+    if (hero.walkTo) {
+      goal.current = { at: hero.walkTo.clone(), best: Infinity, since: 0 }
+      hero.walkTo = null
+    }
+    hero.at.copy(at).y -= FEET
+    // Footprints, for whoever follows.
+    const last = stage.trail[stage.trail.length - 1]
+    if (!last || last.distanceToSquared(hero.at) > 0.015) {
+      stage.trail.push(hero.at.clone())
+      if (stage.trail.length > 90) stage.trail.shift()
+    }
 
     camera.getWorldDirection(spare.look).setY(0).normalize()
     const { look, way } = spare
     way.set(0, 0, 0)
-    let hurry = pressed.hurry
+    let hurry = pressed.hurry && !busy
     // Walk to the clicked spot, unless a key takes over or something is in
     // the way for too long.
     if (steering) goal.current = null
@@ -309,6 +342,9 @@ export function Player({
 
     const v = velocity.current
     speed.current = damp(speed.current, Math.hypot(v.x, v.z), 14, delta)
+    // Standing still in a scene, look at whatever it is about.
+    if (busy && !way.lengthSq() && hero.face)
+      way.set(hero.face.x - at.x, 0, hero.face.z - at.z)
     if (way.lengthSq() > 0) {
       const facing = figure.current.rotation
       const turn = Math.atan2(way.x, way.z) - facing.y
@@ -320,6 +356,7 @@ export function Player({
     if (grounded.current && now > safe.current.next && at.y - FEET > -0.4) {
       safe.current.at.copy(at).y += 0.1
       safe.current.next = now + 1
+      if (!busy) game.set({ at: [at.x, at.y + 0.1, at.z] })
     }
     const under = at.y < terrainHeight(at.x, at.z) - 0.1
     if (at.y < -1.6 || under) {
@@ -341,6 +378,20 @@ export function Player({
       // Nobody walks for long with their head thrown back.
       const { wanted } = tilt.current
       if (wanted > LEVEL) tilt.current.wanted = damp(wanted, LEVEL, 0.9, delta)
+    }
+    const { gaze } = stage.camera
+    if (gaze) {
+      const off =
+        Math.atan2(at.x - gaze.x, at.z - gaze.z) - controls.azimuthAngle
+      const turn = Math.atan2(Math.sin(off), Math.cos(off))
+      controls.rotate(turn * (1 - Math.exp(-2.6 * delta)), 0, false)
+      const rise = Math.atan2(gaze.y - at.y, gaze.distanceTo(at))
+      tilt.current.wanted = damp(
+        tilt.current.wanted,
+        Math.min(LOOK_UP, Math.PI / 2 + rise * 0.6),
+        2.6,
+        delta
+      )
     }
     // On a hillside the camera climbs over the slope behind the apprentice,
     // and comes back down to where the visitor had it once there is room.
@@ -365,16 +416,40 @@ export function Player({
     const near = camera.position.distanceTo(
       spare.look.copy(at).setY(eyes.current)
     )
-    figure.current.visible = near > 0.85
+    figure.current.visible = stage.camera.shot ? !hero.hidden : near > 0.85
   }, -2)
 
-  // Once the controls have placed the camera, lift the view the rest of the way.
-  useFrame(() => {
+  // Once the controls have placed the camera, lift the view the rest of the way,
+  // or carry it over to a scene's own view and back.
+  const scene = useRef({
+    share: 0,
+    from: new THREE.Vector3(),
+    to: new THREE.Vector3(),
+    turn: new THREE.Quaternion(),
+    turned: new THREE.Matrix4(),
+  })
+  useFrame((_, delta) => {
     const controls = rig.current
     if (!controls) return
     const { now } = tilt.current
     const lift = (now - controls.polarAngle) * smoothstep(now, 1.5, 1.8)
     if (lift > 0) camera.rotateX(lift)
+
+    const { shot } = stage.camera
+    const view = scene.current
+    if (shot) {
+      const { from, to } = stage.pan.lean ? leanShot : shot
+      const ease = view.share < 0.02 ? 1 : 1 - Math.exp(-4 * delta)
+      view.from.lerp(from, ease)
+      view.to.lerp(to, ease)
+    }
+    view.share = damp(view.share, shot ? 1 : 0, 3.6, delta)
+    if (view.share < 0.004) return void (view.share = 0)
+    view.turned.lookAt(view.from, view.to, camera.up)
+    view.turn.setFromRotationMatrix(view.turned)
+    const share = smoothstep(view.share, 0, 0.97)
+    camera.position.lerp(view.from, share)
+    camera.quaternion.slerp(view.turn, share)
   }, -0.5)
 
   return (

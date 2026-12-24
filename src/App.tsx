@@ -1,10 +1,18 @@
 import { useReducedMotion } from "motion/react"
-import { useSyncExternalStore } from "react"
+import { lazy, Suspense, useSyncExternalStore } from "react"
 
-import { ExploreView } from "@/components/explore/explore-view"
-import { GameView } from "@/components/game/game-view"
 import { ReadingPage } from "@/components/reading/reading-page"
 import { useWorldStore } from "@/stores/world-store"
+
+// Both bring in three.js, which the reading page has no use for.
+const ExploreView = lazy(() =>
+  import("@/components/explore/explore-view").then((m) => ({
+    default: m.ExploreView,
+  }))
+)
+const GameView = lazy(() =>
+  import("@/components/game/game-view").then((m) => ({ default: m.GameView }))
+)
 
 function supportsWebGL() {
   try {
@@ -32,7 +40,11 @@ export function App() {
   const canExplore = webgl && !reduceMotion && !touchOnly
 
   if (canExplore && mode === "world")
-    return game ? <GameView /> : <ExploreView />
+    return (
+      <Suspense fallback={null}>
+        {game ? <GameView /> : <ExploreView />}
+      </Suspense>
+    )
   const toIsland = () => {
     scrollTo({ top: 0, behavior: "instant" })
     history.replaceState(null, "", location.pathname + location.search)

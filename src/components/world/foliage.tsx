@@ -59,14 +59,19 @@ void main() {
 }
 `
 
+const nowhere: { x: number; z: number; r: number }[] = []
+
 // `size` shrinks the blades: from the air they need to be big to be seen, but
 // someone walking the island would be lost in them.
 export function Grass({
   count = 26000,
   size = 1,
+  clear = nowhere,
 }: {
   count?: number
   size?: number
+  // Round spots to leave bare. Keep the same array between renders.
+  clear?: { x: number; z: number; r: number }[]
 }) {
   const geometry = useMemo(() => {
     const blade = new THREE.PlaneGeometry(0.11, 1, 1, 3)
@@ -91,6 +96,8 @@ export function Grass({
       const slope = terrainSlope(x, z)
       if (h < 0.5 || slope > 1) continue
       if (Math.abs(shoreOffset(x, z)) < 3) continue
+      if (clear.some((spot) => Math.hypot(x - spot.x, z - spot.z) < spot.r))
+        continue
       // Grass grows in tufts and drifts, leaving bare patches between.
       const patch =
         noise2(x * 0.18 + 11, z * 0.18) + noise2(x * 0.6, z * 0.6) * 0.35
@@ -125,7 +132,7 @@ export function Grass({
       ISLAND_RADIUS + 2
     )
     return geometry
-  }, [count])
+  }, [count, clear])
 
   const material = useMemo(() => {
     const material = new THREE.ShaderMaterial({

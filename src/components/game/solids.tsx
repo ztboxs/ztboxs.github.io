@@ -37,6 +37,9 @@ import {
 import { cottageSpot } from "@/components/world/town-plan"
 import { plant, TREES_URL } from "@/components/world/trees"
 
+import { stall } from "./places"
+import { stage } from "./stage"
+
 // Everything the apprentice can stand on or bump into. None of it is drawn.
 // `blockers` collects plain meshes that also keep the camera from passing
 // through walls.
@@ -432,9 +435,9 @@ export function CastleSolids({
   // The middle of each shin, in its own coordinates.
   const middles = useRef<THREE.Vector3[]>([])
   const at = useRef(new THREE.Vector3())
-  useFrame((state) => {
+  useFrame(() => {
     if (heap.current) {
-      const spot = castleAt(state.clock.elapsedTime, heap.current.position)
+      const spot = castleAt(stage.castle.time, heap.current.position)
       heap.current.rotation.y = spot.yaw
     }
     shinsRef.current.forEach((shin, i) => {
@@ -458,9 +461,28 @@ export function CastleSolids({
   )
 }
 
+// 秋姨's stove and table, her sign, the recipe stand and 秋姨 herself.
+function Kitchen() {
+  return (
+    <RigidBody
+      type="fixed"
+      colliders={false}
+      position={stall.position}
+      rotation={[0, stall.yaw, 0]}
+    >
+      <CuboidCollider args={[0.45, 0.6, 0.3]} position={[0, 0.6, 0]} />
+      <CuboidCollider args={[0.37, 0.6, 0.26]} position={[0.86, 0.6, 0]} />
+      <CylinderCollider args={[1, 0.08]} position={[1.55, 1, 0.1]} />
+      <CylinderCollider args={[0.6, 0.2]} position={[-0.95, 0.6, -0.4]} />
+      <CylinderCollider args={[0.6, 0.24]} position={[-0.1, 0.6, -0.58]} />
+    </RigidBody>
+  )
+}
+
 export function IslandSolids() {
   return (
     <>
+      <Kitchen />
       <Ground />
       <Shore />
       <SmallThings />

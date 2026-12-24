@@ -3,15 +3,17 @@ import { lazy, Suspense, useEffect, useState } from "react"
 
 import { Loading } from "@/components/explore/loading"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
+import { book, controls } from "@/content/story"
+import { game, useGameStore } from "@/stores/game-store"
 import { useWorldStore } from "@/stores/world-store"
+
+import { Notebook } from "./notebook"
+import { plaque } from "./plaque"
+import { Words } from "./words"
 
 const GameScene = lazy(() => import("./game-scene"))
 
-const plaque =
-  "pointer-events-auto cursor-pointer rounded-[3px] bg-ground px-4 leading-11 transition-colors hover:text-strong"
-
-// The island as a game. So far it can only be walked, and only from the
-// address with ?game in it.
+// The island as a game, so far only from the address with ?game in it.
 export function GameView() {
   const setMode = useWorldStore((state) => state.setMode)
   return (
@@ -29,23 +31,48 @@ export function GameView() {
         <a href="/" className={plaque}>
           离开
         </a>
-        <button
-          type="button"
-          onClick={() => setMode("read")}
-          className={plaque}
-        >
-          阅读模式
-        </button>
+        <div className="flex gap-3">
+          <BookButton />
+          <button
+            type="button"
+            onClick={() => setMode("read")}
+            className={plaque}
+          >
+            阅读模式
+          </button>
+        </div>
       </header>
       <Controls />
+      <Words />
+      <Notebook />
     </div>
+  )
+}
+
+function BookButton() {
+  // Not in the middle of something that needs both hands.
+  const busy = useGameStore((state) => !!(state.cooking || state.watching))
+  if (busy) return null
+  return (
+    <button
+      type="button"
+      onClick={() => game.set({ book: true })}
+      className={plaque}
+    >
+      {book.open}
+      <kbd className="ml-[0.7em] font-sans text-soft">Tab</kbd>
+    </button>
   )
 }
 
 // How to walk, until the visitor has clearly got the hang of it.
 function Controls() {
   const [shown, setShown] = useState(true)
+  const busy = useGameStore(
+    (state) => state.busy || state.ended || state.step === "parts"
+  )
   useEffect(() => {
+    if (busy) return
     let timer: ReturnType<typeof setTimeout> | undefined
     const start = () => (timer ??= setTimeout(() => setShown(false), 7000))
     window.addEventListener("keydown", start)
@@ -55,10 +82,10 @@ function Controls() {
       window.removeEventListener("keydown", start)
       window.removeEventListener("pointerdown", start)
     }
-  }, [])
+  }, [busy])
   return (
     <AnimatePresence>
-      {shown && (
+      {shown && !busy && (
         <motion.p
           data-tone="room"
           className="pointer-events-none absolute inset-x-0 bottom-8 z-20 mx-auto w-fit max-w-[90vw] rounded-[3px] bg-ground px-5 py-2 text-center leading-7"
@@ -67,8 +94,7 @@ function Controls() {
           exit={{ opacity: 0 }}
           transition={{ delay: 0.4 }}
         >
-          按 W A S D 走路，按住 Shift
-          跑，拖动鼠标看四周，往上拖就能抬头。点一下地面，也会走过去。
+          {controls}
         </motion.p>
       )}
     </AnimatePresence>

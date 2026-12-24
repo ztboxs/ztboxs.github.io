@@ -80,13 +80,18 @@ useGLTF.preload(CASTLE_URL, false, true)
 
 // `shinsRef` hands over the four lower legs, so the game can keep people from
 // walking through them.
+// `walk` lets the game decide how far the castle has walked, and how much
+// smoke is left; without it the castle follows the clock.
 export function Castle({
   shinsRef,
+  walk,
 }: {
   shinsRef?: RefObject<THREE.Object3D[]>
+  walk?: { time: number; smoke: number }
 }) {
   const root = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)
+  const smoke = useRef<THREE.Group>(null)
   const castle = useCastleModel()
   const moving = useRef(castle)
   useEffect(() => {
@@ -94,7 +99,11 @@ export function Castle({
   }, [castle, shinsRef])
 
   useFrame((state) => {
-    const t = state.clock.elapsedTime
+    const t = walk ? walk.time : state.clock.elapsedTime
+    if (walk)
+      smoke.current?.children.forEach((cloud) =>
+        cloud.scale.setScalar(Math.max(0.001, walk.smoke))
+      )
     if (root.current) {
       root.current.rotation.y = castleAt(t, root.current.position).yaw
     }
@@ -136,20 +145,22 @@ export function Castle({
             limit={70}
             material={SmokeMaterial}
           >
-            {CHIMNEYS.map(([x, y, z], i) => (
-              <Cloud
-                key={i}
-                seed={3 + i * 5}
-                segments={12 - i * 3}
-                bounds={[0.5, 1.4, 0.5]}
-                volume={1.5 - i * 0.35}
-                growth={3}
-                speed={0.5}
-                opacity={0.8}
-                color="#f6f3ee"
-                position={[x, y + 1.3, z]}
-              />
-            ))}
+            <group ref={smoke}>
+              {CHIMNEYS.map(([x, y, z], i) => (
+                <Cloud
+                  key={i}
+                  seed={3 + i * 5}
+                  segments={12 - i * 3}
+                  bounds={[0.5, 1.4, 0.5]}
+                  volume={1.5 - i * 0.35}
+                  growth={3}
+                  speed={0.5}
+                  opacity={0.8}
+                  color="#f6f3ee"
+                  position={[x, y + 1.3, z]}
+                />
+              ))}
+            </group>
           </Clouds>
         </Arriving>
       </group>

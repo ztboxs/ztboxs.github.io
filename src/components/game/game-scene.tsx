@@ -23,7 +23,12 @@ import { palette } from "@/components/world/toon"
 import { Town } from "@/components/world/town"
 import { Trees } from "@/components/world/trees"
 
+import { Ashi } from "./ashi"
+import { Director } from "./director"
+import { Findings } from "./findings"
 import { keyMap, releaseKeys } from "./keys"
+import { Kitchen } from "./kitchen"
+import { partSpots, scrap } from "./places"
 import { Player } from "./player"
 import {
   CastleSolids,
@@ -32,9 +37,19 @@ import {
   TownSolids,
   TreeSolids,
 } from "./solids"
+import { stage } from "./stage"
 
 // How many wildflowers, and how big.
 const FLOWERS: [number, number] = [3200, 0.5]
+// Small things on the ground would be lost in the grass.
+const BARE = [
+  { x: scrap.position.x, z: scrap.position.z, r: 1.5 },
+  ...Object.values(partSpots).map(({ position: { x, z } }) => ({
+    x,
+    z,
+    r: 0.55,
+  })),
+]
 
 // The same island as the one seen from the air, at a walker's height: shorter
 // grass, sharper shadows, and solid ground.
@@ -67,7 +82,7 @@ export default function GameScene() {
         <Daylight shadows={4096} />
         <Sky />
         <Terrain />
-        <Grass count={52000} size={0.42} />
+        <Grass count={52000} size={0.42} clear={BARE} />
         <Props flowers={FLOWERS} />
         <Birds />
         <Arriving>
@@ -77,7 +92,14 @@ export default function GameScene() {
           <Town />
         </Arriving>
         <Arriving>
-          <Castle shinsRef={shins} />
+          <Castle shinsRef={shins} walk={stage.castle} />
+        </Arriving>
+        <Arriving>
+          <Kitchen />
+        </Arriving>
+        <Arriving>
+          <Findings />
+          <Ashi />
         </Arriving>
         <Suspense fallback={null}>
           <Physics updatePriority={-3}>
@@ -97,6 +119,7 @@ export default function GameScene() {
             </Arriving>
             <Arriving>
               <Player blockers={blockers} feetRef={feet} />
+              <Director />
             </Arriving>
           </Physics>
         </Suspense>
