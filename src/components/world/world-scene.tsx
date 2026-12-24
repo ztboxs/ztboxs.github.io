@@ -12,12 +12,13 @@ import { Birds } from "./birds"
 import { CameraRig } from "./camera-rig"
 import { Castle } from "./castle"
 import { Daylight } from "./daylight"
-import { Grass, Trees } from "./foliage"
+import { Grass } from "./foliage"
 import { Hotspots } from "./hotspots"
 import { Props } from "./props"
 import { Sky } from "./sky"
 import { Terrain } from "./terrain"
 import { palette } from "./toon"
+import { Trees } from "./trees"
 
 export default function WorldScene({ active = true }: { active?: boolean }) {
   return (
@@ -33,9 +34,11 @@ export default function WorldScene({ active = true }: { active?: boolean }) {
       <Daylight />
       <Sky />
       <Terrain />
-      <Trees />
       <Grass />
-      {/* The model takes a moment to arrive; the island doesn't wait for it. */}
+      {/* The models take a moment to arrive; the island doesn't wait. */}
+      <Suspense fallback={null}>
+        <Trees />
+      </Suspense>
       <Suspense fallback={null}>
         <Castle />
       </Suspense>
