@@ -2,6 +2,7 @@ import { Cloud, Clouds } from "@react-three/drei"
 import { useLayoutEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 
+import { Arriving } from "./arriving"
 import { SmokeMaterial } from "./daylight"
 import { paint, Part } from "./parts"
 import {
@@ -152,19 +153,25 @@ function Meadow() {
   return (
     <>
       <Flowers />
-      <Clouds texture="/textures/cloud.png" limit={20} material={SmokeMaterial}>
-        <Cloud
-          seed={12}
-          segments={8}
-          bounds={[0.4, 1, 0.4]}
-          volume={0.9}
-          growth={2}
-          speed={0.4}
-          opacity={0.6}
-          color="#f4f1ea"
-          position={cottageSmoke}
-        />
-      </Clouds>
+      <Arriving>
+        <Clouds
+          texture="/textures/cloud.png"
+          limit={20}
+          material={SmokeMaterial}
+        >
+          <Cloud
+            seed={12}
+            segments={8}
+            bounds={[0.4, 1, 0.4]}
+            volume={0.9}
+            growth={2}
+            speed={0.4}
+            opacity={0.6}
+            color="#f4f1ea"
+            position={cottageSmoke}
+          />
+        </Clouds>
+      </Arriving>
       <Fence from={[x - 6, z + 1]} to={[x - 2, z + 5]} />
       <Fence from={[x - 2, z + 5]} to={[x + 3, z + 6]} />
     </>

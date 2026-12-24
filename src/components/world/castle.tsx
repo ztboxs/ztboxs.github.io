@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber"
 import { useMemo, useRef } from "react"
 import * as THREE from "three"
 
+import { Arriving } from "./arriving"
 import { SmokeMaterial } from "./daylight"
 import { paint } from "./parts"
 import { castleAt } from "./places"
@@ -118,26 +119,28 @@ export function Castle() {
         >
           <sphereGeometry args={[1, 20, 14]} />
         </mesh>
-        <Clouds
-          texture="/textures/cloud.png"
-          limit={70}
-          material={SmokeMaterial}
-        >
-          {CHIMNEYS.map(([x, y, z], i) => (
-            <Cloud
-              key={i}
-              seed={3 + i * 5}
-              segments={12 - i * 3}
-              bounds={[0.5, 1.4, 0.5]}
-              volume={1.5 - i * 0.35}
-              growth={3}
-              speed={0.5}
-              opacity={0.8}
-              color="#f6f3ee"
-              position={[x, y + 1.3, z]}
-            />
-          ))}
-        </Clouds>
+        <Arriving>
+          <Clouds
+            texture="/textures/cloud.png"
+            limit={70}
+            material={SmokeMaterial}
+          >
+            {CHIMNEYS.map(([x, y, z], i) => (
+              <Cloud
+                key={i}
+                seed={3 + i * 5}
+                segments={12 - i * 3}
+                bounds={[0.5, 1.4, 0.5]}
+                volume={1.5 - i * 0.35}
+                growth={3}
+                speed={0.5}
+                opacity={0.8}
+                color="#f6f3ee"
+                position={[x, y + 1.3, z]}
+              />
+            ))}
+          </Clouds>
+        </Arriving>
       </group>
     </group>
   )

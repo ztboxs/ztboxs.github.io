@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber"
 import { useMemo, useRef } from "react"
 import * as THREE from "three"
 
+import { Arriving } from "./arriving"
 import { night, SUN_DIRECTION, tint } from "./daylight"
 import { noise2 } from "./terrain-shape"
 import { palette } from "./toon"
@@ -213,7 +214,9 @@ export function Sky() {
     <>
       <SkyDome />
       <Mountains />
-      <SkyClouds />
+      <Arriving>
+        <SkyClouds />
+      </Arriving>
     </>
   )
 }

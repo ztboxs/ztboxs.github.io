@@ -6,8 +6,8 @@ import {
   Vignette,
 } from "@react-three/postprocessing"
 import { BlendFunction } from "postprocessing"
-import { Suspense } from "react"
 
+import { Arriving } from "./arriving"
 import { Birds } from "./birds"
 import { CameraRig } from "./camera-rig"
 import { Castle } from "./castle"
@@ -37,15 +37,15 @@ export default function WorldScene({ active = true }: { active?: boolean }) {
       <Terrain />
       <Grass />
       {/* The models take a moment to arrive; the island doesn't wait. */}
-      <Suspense fallback={null}>
+      <Arriving>
         <Trees />
-      </Suspense>
-      <Suspense fallback={null}>
+      </Arriving>
+      <Arriving>
         <Town />
-      </Suspense>
-      <Suspense fallback={null}>
+      </Arriving>
+      <Arriving>
         <Castle />
-      </Suspense>
+      </Arriving>
       <Props />
       <Birds />
       <Hotspots />

@@ -9,6 +9,7 @@ import {
 import { lazy, Suspense, useRef, useSyncExternalStore } from "react"
 
 import { useDoorLink } from "@/components/magic/use-door-link"
+import { FallbackBoundary } from "@/components/site/fallback-boundary"
 import { Section } from "@/components/site/section"
 import { buttonVariants } from "@/components/ui/button"
 import { art } from "@/content/art"
@@ -53,13 +54,15 @@ export function Hero() {
         className="relative min-h-svh overflow-hidden bg-linear-to-b from-[#6fa9df] via-[#a9cdec] to-[#e4efe9] mask-[linear-gradient(to_bottom,black_93%,transparent)]"
       >
         {webgl && !reduceMotion ? (
-          <Suspense fallback={fallback}>
-            <HeroScene
-              progress={scrollYProgress}
-              eventSource={ref}
-              active={onScreen}
-            />
-          </Suspense>
+          <FallbackBoundary fallback={fallback}>
+            <Suspense fallback={fallback}>
+              <HeroScene
+                progress={scrollYProgress}
+                eventSource={ref}
+                active={onScreen}
+              />
+            </Suspense>
+          </FallbackBoundary>
         ) : (
           fallback
         )}

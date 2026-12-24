@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { lazy, Suspense, useEffect, useState } from "react"
 
 import { DialFace } from "@/components/magic/dial-face"
+import { FallbackBoundary } from "@/components/site/fallback-boundary"
 import { Button } from "@/components/ui/button"
 import { art } from "@/content/art"
 import { hero, profile, sections } from "@/content/site"
@@ -27,11 +28,15 @@ const doorFor = (target: string) =>
 export function ExploreView() {
   const intro = useWorldStore((state) => state.intro)
   const focus = useWorldStore((state) => state.focus)
+  const setMode = useWorldStore((state) => state.setMode)
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#d4e9f3]">
-      <Suspense fallback={null}>
-        <WorldScene />
-      </Suspense>
+      {/* Without the island there is still the page with every word. */}
+      <FallbackBoundary onError={() => setMode("read")}>
+        <Suspense fallback={null}>
+          <WorldScene />
+        </Suspense>
+      </FallbackBoundary>
       <Loading />
       <TopBar />
       <AnimatePresence>{intro && <IntroCard key="intro" />}</AnimatePresence>
