@@ -1,3 +1,6 @@
+import type { Line } from "@/content/story"
+import { voiceOf } from "@/content/voice"
+import { voiced } from "@/content/voiced"
 import { game, useGameStore } from "@/stores/game-store"
 
 // The game's sounds, mixed by sounds.mjs from CC0 recordings and plain
@@ -24,20 +27,24 @@ const REST = 38
 
 let context: AudioContext | null = null
 let master: GainNode | null = null
+// Everything that goes on in the background, turned down while someone speaks.
+let backdrop: GainNode | null = null
 const buffers = new Map<string, Promise<AudioBuffer | null>>()
 
 function load(name: string) {
   let buffer = buffers.get(name)
   if (!buffer) {
-    buffer = fetch(`/sounds/${name}.m4a`)
-      .then((file) => file.arrayBuffer())
-      .then((data) => context!.decodeAudioData(data))
-      // A sound that doesn't arrive is simply not heard.
-      .catch(() => null)
+    buffer = fetched(`/sounds/${name}.m4a`)
     buffers.set(name, buffer)
   }
   return buffer
 }
+const fetched = (url: string) =>
+  fetch(url)
+    .then((file) => file.arrayBuffer())
+    .then((data) => context!.decodeAudioData(data))
+    // A sound that doesn't arrive is simply not heard.
+    .catch(() => null)
 
 // One sound, now. `volume` and `rate` are 1 for as recorded.
 export function play(name: string, volume = 1, rate = 1) {
@@ -73,6 +80,65 @@ export const footstep = (ground: "stone" | "wood" | "grass", hurry: boolean) =>
     0.92 + Math.random() * 0.16
   )
 
+// --- The voices. -------------------------------------------------------------------
+
+const VOICE = 1
+const recorded = new Set(voiced)
+// Only the line being said and the one after it are kept.
+const lines = new Map<string, Promise<AudioBuffer | null>>()
+let speaking = null as { source?: AudioBufferSourceNode; gain: GainNode } | null
+
+const canSpeak = (line: Line) => {
+  const { sound, voice } = game.get()
+  return (
+    context?.state === "running" &&
+    sound &&
+    voice &&
+    recorded.has(voiceOf(line))
+  )
+}
+export function getReady(line: Line | undefined) {
+  if (!line?.who || !canSpeak(line)) return
+  const id = voiceOf(line)
+  if (!lines.has(id)) lines.set(id, fetched(`/voices/${id}.m4a`))
+}
+
+// Says a line, and stops whoever was speaking. False if it can't be said.
+export function speak(line: Line) {
+  hush()
+  if (!line.who || !canSpeak(line)) return false
+  const at = context!
+  getReady(line)
+  const id = voiceOf(line)
+  const gain = at.createGain()
+  gain.gain.value = VOICE
+  gain.connect(master!)
+  const mine: NonNullable<typeof speaking> = { gain }
+  speaking = mine
+  void lines.get(id)!.then((buffer) => {
+    lines.delete(id)
+    if (!buffer || speaking !== mine) return
+    mine.source = at.createBufferSource()
+    mine.source.buffer = buffer
+    mine.source.connect(gain)
+    mine.source.start()
+    backdrop?.gain.setTargetAtTime(0.5, at.currentTime, 0.12)
+    mine.source.onended = () => {
+      if (speaking === mine) hush()
+    }
+  })
+  return true
+}
+export function hush() {
+  if (!speaking || !context) return
+  const { source, gain } = speaking
+  speaking = null
+  const now = context.currentTime
+  gain.gain.setTargetAtTime(0, now, 0.03)
+  source?.stop(now + 0.2)
+  backdrop?.gain.setTargetAtTime(1, now, 0.5)
+}
+
 // --- What is always there. -------------------------------------------------------
 
 type Track = { gain: GainNode; next: number }
@@ -85,7 +151,7 @@ function keepLooping(name: Loop, level: number) {
     if (level < 0.01) return
     const gain = at.createGain()
     gain.gain.value = 0
-    gain.connect(master!)
+    gain.connect(backdrop!)
     track = { gain, next: 0 }
     tracks.set(name, track)
   }
@@ -125,7 +191,7 @@ function keepPlaying(name: Music | null) {
   if (!name || piece || at.currentTime < rested) return
   const gain = at.createGain()
   gain.gain.value = MUSIC
-  gain.connect(master!)
+  gain.connect(backdrop!)
   const mine: Piece = { name, gain }
   piece = mine
   void load(name).then((buffer) => {
@@ -170,11 +236,14 @@ export function startSound() {
       master = context.createGain()
       master.gain.value = 0.9
       master.connect(context.destination)
+      backdrop = context.createGain()
+      backdrop.connect(master)
     }
     follow()
   }
   const forget = useGameStore.subscribe((now, before) => {
     if (now.sound !== before.sound) follow()
+    if (!now.voice && before.voice) hush()
   })
   window.addEventListener("pointerdown", wake)
   window.addEventListener("keydown", wake)
@@ -185,8 +254,9 @@ export function startSound() {
     window.removeEventListener("keydown", wake)
     document.removeEventListener("visibilitychange", follow)
     void context?.close()
-    context = master = null
-    piece = null
+    context = master = backdrop = null
+    piece = speaking = null
+    lines.clear()
     rested = 0
     tracks.clear()
     buffers.clear()

@@ -3,8 +3,10 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react"
 
 import { Loading } from "@/components/explore/loading"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
+import { LanguageLink } from "@/components/site/language-link"
 import { book, controls, picker } from "@/content/story"
 import { sound } from "@/content/story-later"
+import { ui } from "@/content/ui"
 import { game, useGameStore } from "@/stores/game-store"
 import { useWorldStore } from "@/stores/world-store"
 
@@ -36,9 +38,12 @@ export function GameView() {
         data-tone="room"
         className="pointer-events-none absolute inset-x-0 top-0 z-31 flex justify-between gap-3 p-5 text-[15px]"
       >
-        <a href="/" className={plaque}>
-          离开
-        </a>
+        <div className="flex gap-3">
+          <a href={import.meta.env.BASE_URL} className={plaque}>
+            {ui.leave}
+          </a>
+          <LanguageLink className={plaque} />
+        </div>
         <div className="flex gap-3">
           <SoundButton />
           <button
@@ -54,7 +59,7 @@ export function GameView() {
             onClick={() => setMode("read")}
             className={plaque}
           >
-            阅读模式
+            {ui.read}
           </button>
         </div>
       </header>
@@ -72,16 +77,17 @@ export function GameView() {
 
 function SoundButton() {
   const on = useGameStore((state) => state.sound)
+  const voice = useGameStore((state) => state.voice)
   return (
     <button
       type="button"
       onClick={(event) => {
         event.currentTarget.blur()
-        game.set({ sound: !on })
+        game.set({ sound: !on || voice, voice: !on || !voice })
       }}
       className={plaque}
     >
-      {on ? sound.on : sound.off}
+      {!on ? sound.off : voice ? sound.on : sound.voiceless}
     </button>
   )
 }

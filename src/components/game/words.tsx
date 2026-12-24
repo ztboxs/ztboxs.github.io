@@ -18,6 +18,7 @@ import {
   watching as watchingWords,
 } from "@/content/story"
 import { drive, finalEnding, sit } from "@/content/story-later"
+import { ui } from "@/content/ui"
 import { BAG_SIZE, game, reading, useGameStore } from "@/stores/game-store"
 
 import {
@@ -149,7 +150,7 @@ function Goal() {
   if (driving)
     return (
       <p
-        className={`${plaque} pointer-events-none! absolute top-5 left-1/2 -translate-x-1/2 text-[15px] whitespace-nowrap max-lg:top-18`}
+        className={`${plaque} pointer-events-none! absolute top-5 left-1/2 -translate-x-1/2 text-[15px] whitespace-nowrap max-lg:top-18 [html:lang(en)_&]:max-2xl:top-18`}
       >
         {goal}
       </p>
@@ -160,7 +161,7 @@ function Goal() {
       type="button"
       onClick={lookThere}
       title={prompts.goal}
-      className={`${plaque} absolute top-5 left-1/2 -translate-x-1/2 text-[15px] whitespace-nowrap max-lg:top-18`}
+      className={`${plaque} absolute top-5 left-1/2 -translate-x-1/2 text-[15px] whitespace-nowrap max-lg:top-18 [html:lang(en)_&]:max-2xl:top-18`}
     >
       {goal ?? goals[step]}
       <span className="ml-[1em] text-soft">
@@ -393,7 +394,7 @@ function Cooking({
           onPointerDown={() => lean(true)}
           className={quietButton}
         >
-          <Key>空格</Key>
+          <Key>{ui.space}</Key>
           {cookingWords.lean}
         </button>
         <span className="ml-auto text-[15px] text-soft">
@@ -539,9 +540,11 @@ function Aboard() {
   )
   return (
     <p className="mt-1 text-[0.86em] text-soft">
-      {finalEnding.aboard(names(aboard))}
-      {finalEnding.left(names(stayed))}
-      {finalEnding.pages(pages)}
+      {[
+        finalEnding.aboard(names(aboard)),
+        finalEnding.left(names(stayed)),
+        finalEnding.pages(pages),
+      ].join(ui.gap)}
     </p>
   )
 }

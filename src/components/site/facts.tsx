@@ -1,3 +1,5 @@
+import { ui } from "@/content/ui"
+
 // When, in what role, and how far it got.
 export function Facts({
   period,
@@ -10,15 +12,15 @@ export function Facts({
 }) {
   return (
     <dl className="mt-[1.5em] text-[15px] leading-[1.85] text-soft">
-      <dt className="sr-only">时间</dt>
+      <dt className="sr-only">{ui.period}</dt>
       <dd>{period}</dd>
       {role && (
         <>
-          <dt className="sr-only">角色</dt>
+          <dt className="sr-only">{ui.role}</dt>
           <dd>{role}</dd>
         </>
       )}
-      <dt className="sr-only">实际阶段</dt>
+      <dt className="sr-only">{ui.stage}</dt>
       <dd>{stage}</dd>
     </dl>
   )

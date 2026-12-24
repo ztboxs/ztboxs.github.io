@@ -1,7 +1,8 @@
 import type { Line } from "@/content/story"
+import { ui } from "@/content/ui"
 import { game, reading } from "@/stores/game-store"
 
-import { chirp } from "./sound"
+import { chirp, getReady, hush, speak } from "./sound"
 import { stage } from "./stage"
 
 // The story is told by plain functions that wait: for a line to be read, an
@@ -51,9 +52,16 @@ export function stopwatch() {
   }
 }
 
+// Out loud, or with a chirp where there is no voice.
+export function utter(line: Line) {
+  if (speak(line)) return true
+  if (line.who === "ashi" || line.who === "box") chirp(line.who)
+  return false
+}
+
 // Shows lines one after another, each until the visitor moves on.
 export async function tell(lines: Line[]) {
-  for (const line of lines) {
+  for (const [i, line] of lines.entries()) {
     stage.aunt.act =
       line.who === "aunt"
         ? "talk"
@@ -62,19 +70,23 @@ export async function tell(lines: Line[]) {
           : stage.aunt.act
     stage.speaking = line.who ?? null
     if (line.who === "ashi") flash(1)
-    if (line.who === "ashi" || line.who === "box") chirp(line.who)
+    utter(line)
+    getReady(lines[i + 1])
     game.set({ line, options: null })
     await hold<number>((done) => (next = done))
   }
   if (stage.aunt.act === "talk") stage.aunt.act = "idle"
   stage.speaking = null
+  hush()
   game.set({ line: null })
 }
 
 // Offers answers under the last line and waits for one.
 export async function ask(options: string[], line?: Line) {
+  if (line) utter(line)
   game.set({ options, ...(line && { line }) })
   const picked = await hold<number>((done) => (next = done))
+  hush()
   game.set({ options: null, line: null })
   return picked
 }
@@ -106,12 +118,14 @@ export function flash(times: number, long = false) {
 let murmurs = 0
 export function murmur(line: Line, seconds = 4) {
   const mine = ++murmurs
-  if (line.who === "ashi") {
-    flash(1)
-    chirp("ashi")
-  }
+  if (line.who === "ashi") flash(1)
+  // Not gone before it has been said.
+  const long =
+    line.who && utter(line)
+      ? line.text.length * (ui.lang === "en" ? 0.075 : 0.26) + 1
+      : 0
   game.set({ murmur: line })
-  void wait(seconds).then(() => {
+  void wait(Math.max(seconds, long)).then(() => {
     if (mine === murmurs) game.set({ murmur: null })
   })
 }

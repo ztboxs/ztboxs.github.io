@@ -1,8 +1,7 @@
+import { LanguageLink } from "@/components/site/language-link"
 import { doors, hero, profile, type DoorId } from "@/content/site"
+import { ui } from "@/content/ui"
 import { cn } from "@/lib/utils"
-
-// Break the title after the comma so each half reads as one phrase.
-export const titleLines = hero.title.split(/(?<=，)/)
 
 type HeroProps = {
   ref: React.Ref<HTMLElement>
@@ -38,14 +37,14 @@ export function Hero({
         ref={words}
         className="w-full max-w-148 max-md:flex max-md:flex-col md:max-w-[min(37rem,50vw)]"
       >
-        <p className="mb-[clamp(20px,5vh,52px)] flex items-baseline gap-[0.9em] text-[15px] text-soft max-md:absolute max-md:top-4 max-md:left-5 max-md:mb-0">
-          <span className="font-display text-[28px] leading-none text-ink">
+        <p className="mb-[clamp(20px,5vh,52px)] flex items-baseline gap-x-[0.9em] text-[15px] text-soft max-md:absolute max-md:top-3.5 max-md:left-5 max-md:mb-0 max-md:block">
+          <span className="font-display text-[28px] leading-none text-ink max-md:block">
             {profile.name}
           </span>
-          {hero.identity.join("、")}
+          {hero.identity.join(ui.and)}
         </p>
         <h1 className="mb-[0.55em] text-[clamp(32px,9.4vw,52px)] leading-[1.16] tracking-[-0.01em] md:text-[clamp(38px,4.9vw,74px)]">
-          {titleLines.map((line) => (
+          {hero.title.map((line) => (
             <span key={line} className="block whitespace-nowrap">
               {line}
             </span>
@@ -58,7 +57,7 @@ export function Hero({
           {hero.intent}
         </p>
         <nav
-          aria-label="去哪里"
+          aria-label={ui.where}
           className="mt-[clamp(18px,4.5vh,46px)] flex flex-wrap gap-x-[clamp(18px,2.2vw,34px)] gap-y-1"
         >
           {doors.map((door) => (
@@ -82,9 +81,12 @@ export function Hero({
             onClick={onIsland}
             className="mt-2 cursor-pointer text-base leading-11 font-semibold text-soft transition-colors hover:text-strong max-md:order-2 max-md:self-start"
           >
-            回到岛上
+            {ui.toIsland}
           </button>
         )}
+      </div>
+      <div className="pointer-events-none absolute inset-x-0 top-1.5 flex justify-end px-page md:top-2.5">
+        <LanguageLink className="pointer-events-auto text-[15px] leading-11 text-soft transition-colors hover:text-strong" />
       </div>
       {/* The painted door takes its place and size from this box. */}
       <div

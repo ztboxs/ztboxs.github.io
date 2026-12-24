@@ -143,7 +143,7 @@ function Words({ picked }: Of<"words">) {
     <>
       <ul
         ref={list}
-        className="grid w-max max-w-full grid-cols-2 gap-x-9 sm:grid-cols-4"
+        className="grid w-max max-w-full grid-cols-2 gap-x-9 sm:grid-cols-4 [html:lang(en)_&]:grid-cols-2"
       >
         {tagWords.map((tag, i) => (
           <li

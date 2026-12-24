@@ -4,6 +4,7 @@ import { type RefObject, useMemo, useRef } from "react"
 import * as THREE from "three"
 
 import { doors, type Door, type DoorId } from "@/content/site"
+import { ui } from "@/content/ui"
 import { useWorldStore } from "@/stores/world-store"
 
 import { CASTLE_MARKER_HEIGHT, castleAt, doorPlaces } from "./places"
@@ -74,7 +75,7 @@ function Marker({ door, labels }: MarkerProps) {
           ref={name}
           type="button"
           onClick={() => setFocus(door.id)}
-          aria-label={`${door.name}之门，前往${door.label}`}
+          aria-label={ui.door(door.name, door.label)}
           data-open={open}
           data-tone="room"
           className="pointer-events-auto cursor-pointer rounded-[3px] bg-ground px-3 text-[15px] leading-9 whitespace-nowrap transition-[color,opacity] hover:text-strong data-[open=true]:pointer-events-none data-[open=true]:opacity-0"

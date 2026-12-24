@@ -3,6 +3,7 @@ import * as THREE from "three"
 import { terrainHeight } from "@/components/world/terrain-shape"
 import { chapterEnds, type Line, type Step } from "@/content/story"
 import * as story from "@/content/story-later"
+import { ui } from "@/content/ui"
 import {
   between,
   game,
@@ -377,7 +378,7 @@ export function catchTag(i: number) {
   play("page", 0.8, 1.2)
   const tags = game.get().tags + 1
   game.set({ tags, goal: story.tags.goal(tags, stage.tags.length) })
-  murmur({ text: story.tags.got(story.tagWords[i].join("，")) })
+  murmur({ text: story.tags.got(story.tagWords[i].join(ui.comma)) })
 }
 
 export const together = (picked: string[]) =>

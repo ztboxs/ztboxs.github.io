@@ -448,6 +448,7 @@ export const thirdHello: Line[] = [
   me("留着吧，装都装上了。"),
 ]
 // 画在那张纸条上的字。
+export const noteHand = '33px "Zhuque Fangsong"'
 export const stoveNote = ["锅热了再放鱼", "鱼皮朝下", "看钟，到了就翻"]
 export const endings: Partial<Record<Step, { title: string; text: string }>> = {
   done: {

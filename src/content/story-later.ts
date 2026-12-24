@@ -732,6 +732,7 @@ export const bar = {
 export const pageWords = {
   prompt: "捡起一张残页",
   title: "日志残页",
+  quote: (text: string) => `「${text}」`,
   none: "还没有捡到。岛上到处都有。",
   all: tell("十二张齐了。最后一张的背面，画着一条小船。"),
 }
@@ -783,7 +784,7 @@ export const castleTalk = {
 
 export const sit = { prompt: "坐一会儿", up: "起身" }
 
-export const sound = { on: "声音开", off: "声音关" }
+export const sound = { on: "声音开", voiceless: "不念台词", off: "声音关" }
 
 // --- 手账左页。 ----------------------------------------------------------------
 

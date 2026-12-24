@@ -4,6 +4,7 @@ import { Chapter } from "@/components/site/chapter"
 import { Paragraphs } from "@/components/site/facts"
 import { credits, modelCredits } from "@/content/art"
 import { contact, profile } from "@/content/site"
+import { ui } from "@/content/ui"
 
 export function Contact() {
   return (
@@ -38,7 +39,7 @@ export function Contact() {
 export function DirectContact() {
   return (
     <p className="flex flex-wrap items-baseline gap-x-6 text-base leading-11 font-semibold md:text-lg">
-      <span className="font-normal">直接联系</span>
+      <span className="font-normal">{ui.direct}</span>
       <a href={`mailto:${profile.email}`} className="hover:text-strong">
         {profile.email}
       </a>
@@ -49,7 +50,7 @@ export function DirectContact() {
 
 function CopyWechat() {
   const [copied, setCopied] = useState(false)
-  const offer = `微信 ${profile.wechat}，点一下复制`
+  const offer = ui.wechat(profile.wechat)
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(profile.wechat)
@@ -71,7 +72,7 @@ function CopyWechat() {
           {offer}
         </span>
         <span aria-live="polite">
-          {copied ? `已复制 ${profile.wechat}` : offer}
+          {copied ? ui.copied(profile.wechat) : offer}
         </span>
       </span>
     </button>
@@ -92,14 +93,15 @@ function Credits() {
         <CreditLink href={modelCredits.license.href}>
           {modelCredits.license.label}
         </CreditLink>
-        ：
+        {modelCredits.colon}
         {modelCredits.models.map(({ title, author, href }, i) => (
           <span key={href}>
-            {i > 0 && "、"}
-            <CreditLink href={href}>{title}</CreditLink>（{author}）
+            {i > 0 && ui.and}
+            <CreditLink href={href}>{title}</CreditLink>
+            {modelCredits.by(author)}
           </span>
         ))}
-        。
+        {modelCredits.stop}
       </p>
     </footer>
   )

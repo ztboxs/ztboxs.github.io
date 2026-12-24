@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource/im-fell-english/latin-400.css";
+@import "@fontsource/source-serif-4/latin-400.css";
+@import "@fontsource/source-serif-4/latin-600.css";
 @import "shadcn/tailwind.css";
 
 /* Both Chinese typefaces hold only the characters the site uses; see
@@ -27,10 +29,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: "Site Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --font-sans: var(--type-text);
   --font-heading: var(--font-display);
-  --font-display:
-    "IM Fell English", "Zhuque Fangsong", "Site Serif SC", "Songti SC", serif;
+  --font-display: var(--type-display);
   --color-ground: var(--ground);
   --color-ink: var(--ink);
   --color-soft: var(--soft);
@@ -62,6 +63,18 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
   --ease-door: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* English is set without the Chinese typefaces, so they aren't fetched. */
+:root {
+  --type-text:
+    "Site Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --type-display:
+    "IM Fell English", "Zhuque Fangsong", "Site Serif SC", "Songti SC", serif;
+}
+:root:lang(en) {
+  --type-text: "Source Serif 4", "Songti SC", serif;
+  --type-display: "IM Fell English", "Source Serif 4", serif;
 }
 
 /* The room, and the light of each place its door opens onto. A tone brings a

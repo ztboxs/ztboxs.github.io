@@ -1,6 +1,7 @@
 import { Chapter } from "@/components/site/chapter"
 import { Paragraphs } from "@/components/site/facts"
 import { about, collaboration, workMethods } from "@/content/site"
+import { ui } from "@/content/ui"
 
 export function About() {
   const [greeting, ...rest] = about.paragraphs
@@ -15,7 +16,7 @@ export function About() {
       >
         <Paragraphs items={rest} />
       </Chapter>
-      <Chapter title="工作方式">
+      <Chapter title={ui.methods}>
         <div className="grid gap-x-[clamp(28px,4cqw,56px)] gap-y-8.5 text-base leading-[1.95] md:text-[17px] @min-[36rem]/page:grid-cols-2 @min-[36rem]/page:gap-y-11.5">
           {workMethods.map((method) => (
             <div key={method.title}>
@@ -27,7 +28,7 @@ export function About() {
           ))}
         </div>
       </Chapter>
-      <Chapter title="协作方式">
+      <Chapter title={ui.together}>
         <Paragraphs items={collaboration} />
       </Chapter>
     </>

@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react"
 
 import { DirectContact } from "@/components/sections/contact"
 import { DoorPage } from "@/components/sections/door-page"
+import { LanguageLink } from "@/components/site/language-link"
 import { doors, type Door } from "@/content/site"
+import { ui } from "@/content/ui"
 import { useWorldStore } from "@/stores/world-store"
 
 const open = "inset(0% 0% 0% 0%)"
@@ -71,14 +73,14 @@ function Panel({ door }: { door: Door }) {
             ref={shutter}
             type="button"
             onClick={() => setFocus(null)}
-            aria-label="关上这扇门，回到岛上"
+            aria-label={ui.shutDoor}
             className="-mr-3 grid size-12 cursor-pointer place-items-center hover:text-strong"
           >
             <XIcon strokeWidth={1.6} />
           </button>
         </div>
         <nav
-          aria-label="别的门"
+          aria-label={ui.otherDoors}
           className="flex flex-wrap gap-x-5 px-page pb-8 text-[15px] leading-11 text-soft"
         >
           {doors.map((other) => (
@@ -92,6 +94,7 @@ function Panel({ door }: { door: Door }) {
               {other.label}
             </button>
           ))}
+          <LanguageLink className="ml-auto transition-colors hover:text-ink" />
         </nav>
         <div className="px-page pb-22">
           {door.id === "night" && (

@@ -13,6 +13,7 @@ import {
   type DetailBlock,
   type FeaturedProject,
 } from "@/content/site"
+import { ui } from "@/content/ui"
 import { cn } from "@/lib/utils"
 
 export function FeaturedProjects() {
@@ -36,7 +37,7 @@ function Overview() {
     project?.focus({ preventScroll: true })
   }
   return (
-    <ul ref={list} aria-label="项目速览" className="flex flex-col gap-6">
+    <ul ref={list} aria-label={ui.glance} className="flex flex-col gap-6">
       {featuredProjects.map((project, i) => (
         <li key={project.id} className="two-columns gap-y-0.5">
           <button
@@ -48,7 +49,9 @@ function Overview() {
           </button>
           <p className="text-base leading-[1.75]">
             {project.role}
-            <span className="block text-soft">{project.stage.join("，")}</span>
+            <span className="block text-soft">
+              {project.stage.join(ui.comma)}
+            </span>
           </p>
         </li>
       ))}
@@ -65,7 +68,8 @@ export function Project({
   unfolded?: boolean
 }) {
   const [open, setOpen] = useState(unfolded)
-  const chinese = /[一-龥]/.test(project.name)
+  // Several words, or Chinese, need more room than a single name.
+  const long = /[一-龥\s]/.test(project.name)
 
   return (
     <article
@@ -76,7 +80,7 @@ export function Project({
         <h3
           className={cn(
             "-ml-[0.04em] tracking-[-0.02em]",
-            chinese
+            long
               ? "text-[clamp(34px,8.6cqw,52px)] leading-[1.12] @min-[52rem]/page:text-[clamp(36px,4.9cqw,62px)]"
               : "text-[clamp(42px,11cqw,64px)] leading-none @min-[52rem]/page:text-[clamp(40px,6.4cqw,82px)]"
           )}
@@ -89,7 +93,7 @@ export function Project({
         <Facts
           period={project.period}
           role={project.role}
-          stage={project.stage.join("，")}
+          stage={project.stage.join(ui.comma)}
         />
       </header>
       <Collapsible open={open} onOpenChange={setOpen}>
@@ -97,7 +101,7 @@ export function Project({
         <div className="mt-[2em] flex flex-wrap items-center gap-x-7.5 gap-y-3">
           <MaterialViewer name={project.name} media={project.media} />
           <CollapsibleTrigger className="group flex cursor-pointer items-center gap-2 text-base leading-12 font-semibold text-strong">
-            {open ? "收起" : "读完整经过"}
+            {open ? ui.foldUp : ui.unfold}
             <ChevronDownIcon className="size-4 transition-transform duration-400 ease-door group-aria-expanded:rotate-180" />
           </CollapsibleTrigger>
         </div>

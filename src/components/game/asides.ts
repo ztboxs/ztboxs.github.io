@@ -38,7 +38,7 @@ const takePage = (i: number) => () =>
     const pages = [...game.get().pages, i].sort((a, b) => a - b)
     game.set({ pages })
     stage.hero.act = null
-    await tell([{ text: `「${logPages[i]}」` }])
+    await tell([{ text: pageWords.quote(logPages[i]) }])
     if (pages.length === logPages.length) await tell(pageWords.all)
   })
 

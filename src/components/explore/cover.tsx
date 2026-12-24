@@ -1,3 +1,4 @@
+import { ui } from "@/content/ui"
 import { cn } from "@/lib/utils"
 
 // A door that opens as far as the island has loaded.
@@ -25,7 +26,7 @@ export function Cover({
           style={{ width: `${Math.max(3, progress)}%` }}
         />
       </div>
-      <p className="text-soft">城堡正在走过来，{Math.round(progress)}%</p>
+      <p className="text-soft">{ui.loading(Math.round(progress))}</p>
     </div>
   )
 }

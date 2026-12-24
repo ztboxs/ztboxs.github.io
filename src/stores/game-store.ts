@@ -40,6 +40,8 @@ type Saved = {
   aboard: Passenger[]
   pages: number[]
   sound: boolean
+  // The lines are spoken, while there is sound.
+  voice: boolean
 }
 
 // The bigger things to do with one's hands. Only one is open at a time.
@@ -116,7 +118,7 @@ type GameState = Saved & {
   warned: boolean
 }
 
-const fresh: Omit<Saved, "sound"> = {
+const fresh: Omit<Saved, "sound" | "voice"> = {
   step: "arrive",
   seen: [],
   told: false,
@@ -224,6 +226,7 @@ export const useGameStore = create<GameState>()(
       ...fresh,
       ...quiet,
       sound: true,
+      voice: true,
       away: false,
       kept: true,
       warned: false,
@@ -244,6 +247,7 @@ export const useGameStore = create<GameState>()(
         aboard: state.aboard,
         pages: state.pages,
         sound: state.sound,
+        voice: state.voice,
       }),
       // Before, only the furthest step was kept, which may have been jumped to.
       // Sure are only the ways from the start of a chapter to where the story

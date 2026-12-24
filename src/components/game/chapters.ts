@@ -27,6 +27,7 @@ import {
   stopwatch,
   tell,
   until,
+  utter,
   wait,
 } from "./script"
 import { play, startSound } from "./sound"
@@ -361,8 +362,10 @@ async function fry(calls: boolean, says: Says) {
   return true
 }
 
-const say = (side: number, text: string, mine: boolean, now = false) =>
+const say = (side: number, text: string, mine: boolean, now = false) => {
+  if (!mine) utter({ who: "ashi", text })
   game.set({ cooking: { side, said: { text, mine }, now } })
+}
 
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value))
 

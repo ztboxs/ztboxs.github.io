@@ -1,4 +1,6 @@
+import { LanguageLink } from "@/components/site/language-link"
 import { doors, profile, type DoorId } from "@/content/site"
+import { ui } from "@/content/ui"
 import { cn } from "@/lib/utils"
 
 import type { Whereabouts } from "./stage"
@@ -28,13 +30,13 @@ export function TopBar({
       <button
         type="button"
         onClick={() => scrollTo({ top: 0, behavior: "instant" })}
-        aria-label="回到开头"
+        aria-label={ui.toTop}
         className="cursor-pointer font-display text-[26px] leading-11 max-md:hidden"
       >
         {profile.name}
       </button>
       <nav
-        aria-label="栏目"
+        aria-label={ui.sections}
         className="flex gap-x-[clamp(14px,2.4vw,34px)] text-[15px] leading-11 max-md:w-full max-md:justify-between"
       >
         {doors.map((door) => (
@@ -42,7 +44,7 @@ export function TopBar({
             key={door.id}
             {...linkTo(door.id)}
             aria-current={door.id === at.door ? "true" : undefined}
-            className="opacity-85 transition-opacity hover:opacity-100 aria-[current]:font-semibold aria-[current]:opacity-100"
+            className="whitespace-nowrap opacity-85 transition-opacity hover:opacity-100 aria-[current]:font-semibold aria-[current]:opacity-100"
           >
             {door.label}
           </a>
@@ -53,9 +55,10 @@ export function TopBar({
             onClick={onIsland}
             className="cursor-pointer opacity-85 transition-opacity hover:opacity-100 max-md:hidden"
           >
-            回到岛上
+            {ui.toIsland}
           </button>
         )}
+        <LanguageLink className="opacity-85 transition-opacity hover:opacity-100 max-md:hidden" />
       </nav>
     </header>
   )

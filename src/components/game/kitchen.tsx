@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber"
 import { useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 
-import { stoveNote } from "@/content/story"
+import { noteHand, stoveNote } from "@/content/story"
 import { reached, useGameStore } from "@/stores/game-store"
 
 import { Aunt } from "./aunt"
@@ -270,7 +270,7 @@ function Note() {
       pen.fillStyle = "#f4e8c8"
       pen.fillRect(0, 0, 256, 300)
       pen.fillStyle = "#3a2c22"
-      pen.font = '33px "Zhuque Fangsong", serif'
+      pen.font = `${noteHand}, serif`
       stoveNote.forEach((line, i) => {
         pen.save()
         pen.translate(18, 74 + i * 82)
@@ -282,9 +282,7 @@ function Note() {
     }
     write()
     // Once more in the right hand, when the typeface has come.
-    void document.fonts
-      .load('33px "Zhuque Fangsong"', stoveNote.join(""))
-      .then(write, () => {})
+    void document.fonts.load(noteHand, stoveNote.join("")).then(write, () => {})
     return map
   }, [])
   return (

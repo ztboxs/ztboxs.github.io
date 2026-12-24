@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repo is
 
-Source of 艾伦's personal website, served at https://ztboxs.github.io. It is a single-page Vite + React 19 + TypeScript app in Simplified Chinese, aimed at startup founders, potential partners and hiring managers. The old Hexo blog output that used to live here was removed on 2026-10-21 and only survives in git history.
+Source of 艾伦's personal website, served at https://ztboxs.github.io. It is a single-page Vite + React 19 + TypeScript app in Simplified Chinese, with an English version at `/en/`, aimed at startup founders, potential partners and hiring managers. The old Hexo blog output that used to live here was removed on 2026-10-21 and only survives in git history.
 
 ## Commands
 
-- `npm run dev` starts the dev server.
-- `npm run build` typechecks (`tsc -b`) and builds into `dist/`.
+- `npm run dev` starts the dev server, `npm run dev:en` the English one.
+- `npm run build` checks the fonts and that both languages match, typechecks (`tsc -b`) and builds the Chinese site into `dist/` and the English one into `dist/en/`.
 - `npm run fonts` cuts the Chinese fonts down to the characters the site uses. Run it after changing any words; the build stops with a message if a character is missing.
 - `/?game` opens the game straight away; on the dev server `/?game&at=-13,11` starts it at that x,z.
 - `npm run lint` runs ESLint. `npm run format` runs Prettier (with the Tailwind class sorter).
@@ -20,6 +20,14 @@ There are no tests yet.
 ## Deployment
 
 `.github/workflows/deploy.yml` lints, builds and publishes `dist/` to GitHub Pages on every push to `master`. The repo's Pages source must be set to "GitHub Actions" (Settings, Pages). Do not commit `dist/`. Never publish or push on the owner's behalf without being asked.
+
+## Two languages
+
+- The site is built twice from the same components. With `--mode en`, `vite.config.ts` swaps each file of `src/content/` for the one of the same name in `src/content/en/`, so a visitor downloads one language only. Models, sounds, voices and pictures are shared and need absolute paths; links within the site use `import.meta.env.BASE_URL`.
+- Every word sits in `src/content/`: buttons and labels for screen readers in `ui.ts` (its `head` fills `index.html`), the rest as before. Don't write Chinese words or Chinese punctuation in components.
+- Change both languages together. `scripts/english.mjs` stops the build when keys, line counts, speakers, numbers or ids differ, or when Chinese is left in the English. It can't judge the translation. The English may claim nothing that the Chinese doesn't; the content rules below hold for both. 艾伦 is Allen there.
+- `LanguageLink` leads to the same door, page or game in the other language. A saved game holds no words, so progress carries over. Visitors are never redirected by their browser's language.
+- English is set in Source Serif 4 and IM Fell English (`:root:lang(en)` in `src/index.css`) and never fetches the Chinese typefaces. Its labels are longer: look at narrow windows too.
 
 ## Design concept: 艾伦的移动城堡
 
@@ -33,7 +41,7 @@ The site has two modes (`mode` in `src/stores/world-store.ts`). With a mouse, We
 - **Game 《绕圈的城堡》**: "开始游戏" or `/?game` turns the island into a game (`src/components/game/`). Leaving it always loads the page again, because the light and weather are shared with the island. The whole story is built: prologue, five chapters, the drive at the end, side stories, notebook, saving and sound. `game-scene.tsx` reuses the island's pieces with shorter grass and finer flowers. `solids.tsx` holds what can be stood on or bumped into, taken from the same models and `terrain-shape.ts`, plus an unseen wall where the water gets deep. `player.tsx` walks with Rapier's character controller at a fixed 60 steps a second. Don't swap in `ecctrl`: it pushes once per drawn frame and crashed the physics below 30 fps. Looking up past level keeps the camera where it is and tips only the view, because orbiting any lower would put it in the ground. People on the island are 1.1 units tall. The apprentice (`public/models/apprentice.glb`) is built by `hero.mjs` in `.asset-drafts/hero/` (local only) from three CC0 Quaternius packs; 秋姨 (`aunt.glb`) by `aunt.mjs` beside it, and 老帆, 阿蓝 and the 班主 (`fan.glb`, `lan.glb`, `host.glb`) by `people.mjs`. Characters and story are original: nothing from the film. The story draws on the owner's product work, told through made-up people: the visitor built the castle, took its ears and eyes off to make it faster, and never asked whom it was for. Never tie it to a real company, person or number, and keep out anything private. Lines are plain and a little funny; nobody states the moral.
   - **Story**: every word is in `src/content/story.ts` (prologue, chapter one) and `story-later.ts` (the rest); `chapters.ts` and `later.ts` tell it as plain async functions (`tell`, `ask`, `until` from `script.ts`), one per `step`. A saved game (version 2, older ones are migrated) is only the step, a position and a few choices (bag, kite, what came off the castle, who is aboard, log pages, sound; `src/stores/game-store.ts`), so each step must be able to start again from its beginning. Leaving calls `endRun`, after which nothing that was being waited for happens.
   - **Chapter list** (`chapter-list.tsx`, button 选章节): `startAt` saves a chapter's first step (`from` in `chapters`) and its spot (`starts` in `places.ts`), then loads the page again. `seen` in the save lists every step really played, so going back doesn't empty the notebook and jumping ahead doesn't fill it. A step's note appears on arriving at that step, so it may only tell what has happened by then.
-  - **Before the story** (`notices.tsx`): `Preface` says once that the story is made up and that the real work is on the notebook's right page; `told` in the save remembers it, and clearing all progress shows it again. `Recap` says where things were after half an hour away. Only the window opened last may write the save; the others show `Elsewhere`. Where the browser refuses storage (`kept`), the game still runs and says that progress won't last.
+  - **Before the story** (`notices.tsx`): `Preface` says once that the story is made up and that the real work is on the notebook's right page; `told` in the save remembers it, and clearing all progress shows it again. `Recap` says where things were after half an hour away. Only the window opened last may write the save; the others show `Elsewhere`. Where the browser refuses storage (`kept`), the game still runs and says that progress won't last; when saving begins to fail halfway, `Unkept` says so once (`warned`).
   - **Keys**: Tab is left to the browser, so everything can be reached by keyboard; the notebook is J. Panels that appear put the focus on their first button. Anything timed uses `stopwatch` from `script.ts`, which stands still while the visitor is reading.
   - **Where people stand** is only in `whereabouts.ts`, used for drawing them, talking to them and not walking through them.
   - **Boats** float with `keepDry` (`town.tsx`): the lake is one flat sheet, and an unseen lid in the hull, drawn before the water, keeps it out.
@@ -42,7 +50,8 @@ The site has two modes (`mode` in `src/stores/world-store.ts`). With a mouse, We
   - **Shared helpers** for scenes (camera shots, fades, watching for the right moment) are in `scenes.ts`. What can be done where is an `Offer`: story offers in `chapters.ts` and `later.ts`, side stories in `asides.ts`; the story wins when both are in reach. `plays.tsx` holds the panels for the hands-on parts, `sets.tsx` the props of each chapter, `people.tsx` the islanders, `drive.ts` the castle once the visitor steers it.
   - **The castle comes apart**: `castle.glb` and `castle-lite.glb` have six separate nodes (`LOOSE` in `castle.tsx`) that chapter five takes off. `split.mjs` in `.asset-drafts/cadnav/split/` made them; run it again after rebuilding the castle.
   - **Time of day** follows the step (`skyAt` in `stage.ts`): dusk, night, fog and gusts are uniforms and props of the island's own `Daylight` and sky, and stay at zero outside the game.
-  - **Sound**: `sound.ts` plays the files in `public/sounds/`, mixed by `sounds.mjs` (`.asset-drafts/sounds/`, local only) from CC0 recordings and synthesis. It starts only after the first key or click and has a switch.
+  - **Sound**: `sound.ts` plays the files in `public/sounds/`, mixed by `sounds.mjs` (`.asset-drafts/sounds/`, local only) from CC0 recordings and synthesis. It starts only after the first key or click. The switch goes from everything, to no voices (`voice` in the save), to silence.
+  - **Voices**: everyone but the visitor speaks; the visitor and the telling stay silent. `speak` in `sound.ts` plays `public/voices/<name>.m4a`, fetched when the line comes up, and turns the background down meanwhile. The name comes from the speaker and the words (`src/content/voice.ts`), so a changed line falls silent (or chirps) until it is recorded again; `voiced.ts` in each language lists what exists and is written by `pack.py`. The clips were made with VoxCPM2 from described voices, one reference per character and language in `.asset-drafts/voices/ref/` (local only). To record again, in that folder: `lines.mjs [en]`, `say.py zh|en 1` (about nine lines a minute), `check.py`, `bad.py` for what was misheard, `pack.py`. The key is read from its own place and must never come into the repo.
   - **阿拾, the stove and the parts** are modelled in code by `things.mjs` (`.asset-drafts/things/`, local only) into `public/models/things.glb`, and the later chapters' props by `more.mjs` into `more.glb`. Meshes sit on a child node so that the named nodes stay on their joints. 阿拾 walks in the apprentice's footprints.
   - **Rules of play**: no failing, no timers, no combat, and it must work without sound. 阿拾 can be wrong and always says how sure it is; the player decides. After two burnt fish it offers to help.
   - **Notebook** (`notebook.tsx`): the left page is the made-up story, the right page shows the site's own section components, word for word, and is open from the start. Never put invented facts on the right.
@@ -52,7 +61,7 @@ The site has two modes (`mode` in `src/stores/world-store.ts`). With a mouse, We
 - **Doors**: `doors` in `src/content/site.ts` maps each door to a place and a section, in page order (港口→精选项目, 原野→其他经历, 炉火→关于我, 星夜→经历与联系). On the island the castle door's four-colour dial (`/art/door-dial.webp`, `dial-face.tsx`) is also navigation; its quadrants are TL black, TR blue, BR red, BL green, and each door's `angle` must match.
 - **Tones**: `data-tone` (`room`, `harbor`, `meadow`, `hearth`, `night`) sets the ground, ink and one strong colour, and shadcn's variables follow it. Use `bg-ground`, `text-ink`, `text-soft`, `text-strong`; don't add colours of your own. `src/components/light/tones.ts` repeats the grounds for the shader, so change both.
 - **Real material**: screenshots and recordings never sit in the page. `MaterialViewer` (`src/components/site/material-viewer.tsx`) opens them in a full-screen dialog, and says plainly which ones are still 待补.
-- **Type**: IM Fell English with Zhuque Fangsong (朱雀仿宋) for headings (`font-display`), Noto Serif SC for text. The originals are in `.asset-drafts/fonts/`, local only; the cut files are in `src/assets/fonts/` and their licences in `public/licenses/`.
+- **Type** (Chinese): IM Fell English with Zhuque Fangsong (朱雀仿宋) for headings (`font-display`), Noto Serif SC for text. The originals are in `.asset-drafts/fonts/`, local only; the cut files are in `src/assets/fonts/` and their licences in `public/licenses/`.
 
 ### Art pipeline
 
@@ -78,7 +87,7 @@ Prefer mature libraries, keep component source under our control, keep one desig
 
 ## Layout of the source
 
-- `src/content/site.ts` holds every word on the site plus media slots, and `src/content/story.ts` and `story-later.ts` every word of the game. Change content here, not in components.
+- `src/content/site.ts` holds every word on the site plus media slots, `ui.ts` the words of the interface, and `story.ts` and `story-later.ts` every word of the game; `src/content/en/` has the English of each. Change content here, not in components.
 - `src/components/sections/` has the hero and one component per section: featured-projects, explorations, about, timeline, contact. `door-page.tsx` picks the ones behind a door.
 - `src/components/reading/` holds the reading page; `src/components/light/` paints its backdrop.
 - `src/components/game/` holds the game on the island.

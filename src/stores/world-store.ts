@@ -23,8 +23,11 @@ export const gameInAddress = () =>
 // An address that names a door opens it straight away.
 const linked = doorAt(location.hash)?.id ?? null
 
+// Coming from the reading page in the other language.
+const reading = new URLSearchParams(location.search).has("read")
+
 export const useWorldStore = create<WorldState>()((set) => ({
-  mode: "world",
+  mode: reading ? "read" : "world",
   playing: gameInAddress(),
   focus: linked,
   intro: !linked,
@@ -32,7 +35,7 @@ export const useWorldStore = create<WorldState>()((set) => ({
   setFocus: (focus) => set(focus ? { focus, intro: false } : { focus }),
   dismissIntro: () => set({ intro: false }),
   startGame: () => {
-    history.pushState(null, "", "/?game=1")
+    history.pushState(null, "", `${import.meta.env.BASE_URL}?game=1`)
     set({ playing: true, focus: null })
   },
 }))

@@ -57,7 +57,7 @@ export function App() {
     )
   const toIsland = () => {
     scrollTo({ top: 0, behavior: "instant" })
-    history.replaceState(null, "", location.pathname + location.search)
+    history.replaceState(null, "", location.pathname)
     setMode("world")
   }
   return <ReadingPage onIsland={canExplore ? toIsland : undefined} />

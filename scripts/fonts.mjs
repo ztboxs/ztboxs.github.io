@@ -19,7 +19,8 @@ const list = join(out, "characters.txt")
 const used = new Set()
 for (let code = 0x20; code < 0x7f; code++) used.add(String.fromCodePoint(code))
 for (const file of readdirSync(join(root, "src"), { recursive: true })) {
-  if (!/\.tsx?$/.test(file)) continue
+  // The English words need no Chinese typeface.
+  if (!/\.tsx?$/.test(file) || /^content.en\b/.test(file)) continue
   for (const char of readFileSync(join(root, "src", file), "utf8"))
     if (char > "\u007f") used.add(char)
 }

@@ -10,10 +10,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import type { Media } from "@/content/site"
+import { ui } from "@/content/ui"
 import { cn } from "@/lib/utils"
 
-const kinds = { image: "图片", video: "视频" }
-const plainLabel = (media: Media) => media.label.replace(/^(可选)?待补：/, "")
+const words = ui.material
+const plainLabel = (media: Media) => media.label.replace(words.prefix, "")
 
 // The real screenshots and recordings of a piece of work, one at a time in a
 // dark room of their own. Whatever isn't there yet says so.
@@ -51,9 +52,9 @@ export function MaterialViewer({
             : "text-soft transition-colors hover:text-strong"
         )}
       >
-        看真实素材
+        {words.open}
         <span className="ml-[0.6em] text-sm font-normal opacity-85">
-          {ready ? `${ready} 件` : "待补"}
+          {ready ? words.ready(ready) : words.pending}
         </span>
       </DialogTrigger>
       <DialogPortal>
@@ -81,8 +82,8 @@ export function MaterialViewer({
                   >
                     {plainLabel(item)}
                     <span className="block text-[13px] font-normal opacity-85">
-                      {kinds[item.kind]}
-                      {!item.src && "，待补"}
+                      {words.kinds[item.kind]}
+                      {!item.src && ui.comma + words.pending}
                     </span>
                   </button>
                 </li>
@@ -90,7 +91,7 @@ export function MaterialViewer({
             </ul>
           </div>
           <DialogClose
-            aria-label="关上素材"
+            aria-label={words.close}
             className="fixed top-3.5 right-4 grid size-12 cursor-pointer place-items-center hover:text-strong"
           >
             <XIcon strokeWidth={1.6} />
@@ -107,11 +108,10 @@ function Exhibit({ name, media }: { name: string; media: Media }) {
     return (
       <div className="w-full max-w-[27em]">
         <p className="mb-[0.6em] font-display text-[clamp(28px,3.4vw,46px)] leading-[1.3]">
-          {label}还没有放上来
+          {words.absent(label)}
         </p>
         <p className="text-soft">
-          待补：{name} 的{media.kind === "video" ? "视频" : "截图"}。
-          {media.note && `${media.note}。`}
+          {words.missing(name, media.kind === "video", media.note)}
         </p>
       </div>
     )
@@ -131,8 +131,7 @@ function Exhibit({ name, media }: { name: string; media: Media }) {
         <img src={media.src} alt={media.alt ?? label} className={fit} />
       )}
       <figcaption className="mt-3.5 text-sm text-soft">
-        {label}
-        {media.note && `。${media.note}`}
+        {words.caption(label, media.note)}
       </figcaption>
     </figure>
   )

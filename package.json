@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/fonts.mjs --check && tsc -b && vite build",
+    "dev:en": "vite --mode en",
+    "build": "node scripts/fonts.mjs --check && node scripts/english.mjs && tsc -b && vite build && vite build --mode en",
     "fonts": "node scripts/fonts.mjs",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
@@ -15,6 +16,7 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@fontsource/im-fell-english": "^5.3.0",
+    "@fontsource/source-serif-4": "^5.3.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",

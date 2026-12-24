@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from "motion/react"
 import { lazy, Suspense, useEffect, useState } from "react"
 
-import { titleLines } from "@/components/sections/hero"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
+import { LanguageLink } from "@/components/site/language-link"
 import { doorAt, doors, hero, profile } from "@/content/site"
+import { ui } from "@/content/ui"
 import { useWorldStore } from "@/stores/world-store"
 
 import { Cover } from "./cover"
@@ -101,9 +102,10 @@ function TopBar() {
         className="ml-auto flex gap-3 data-[covered=true]:md:invisible"
         data-covered={focus !== null}
       >
+        <LanguageLink className={plaque} />
         {!intro && (
           <button type="button" onClick={startGame} className={plaque}>
-            开始游戏
+            {ui.start}
           </button>
         )}
         <button
@@ -111,7 +113,7 @@ function TopBar() {
           onClick={() => setMode("read")}
           className={plaque}
         >
-          阅读模式
+          {ui.read}
         </button>
       </div>
     </header>
@@ -141,19 +143,19 @@ function IntroCard() {
         onClick={dismissIntro}
         className="cursor-pointer text-[15px] leading-11 text-soft transition-colors hover:text-strong max-md:float-right max-md:-mt-2.5 md:absolute md:top-5 md:right-[clamp(20px,2.4vw,36px)]"
       >
-        收起，看全景
+        {ui.fold}
       </button>
       <p className="flex flex-wrap items-baseline gap-x-[0.9em] text-[15px] text-soft">
         <span className="font-display text-[28px] leading-none text-ink">
           {profile.name}
         </span>
-        {hero.identity.join("、")}
+        {hero.identity.join(ui.and)}
       </p>
       <h1
         id="intro-title"
         className="mt-5 mb-[0.6em] text-[clamp(30px,8.4vw,42px)] leading-[1.18] tracking-[-0.01em] md:mt-[5vh] md:text-[clamp(32px,3.3vw,50px)]"
       >
-        {titleLines.map((line) => (
+        {hero.title.map((line) => (
           <span key={line} className="block whitespace-nowrap">
             {line}
           </span>
@@ -166,7 +168,7 @@ function IntroCard() {
         {hero.intent}
       </p>
       <nav
-        aria-label="去哪里"
+        aria-label={ui.where}
         className="mt-2 flex flex-wrap gap-x-5 md:mt-[4vh] md:[@media(max-height:680px)]:mt-2 md:[@media(max-height:680px)]:gap-x-4"
       >
         {doors.map((door) => (
@@ -186,14 +188,14 @@ function IntroCard() {
           onClick={startGame}
           className="cursor-pointer rounded-[3px] bg-strong px-5.5 text-base leading-12 font-semibold text-on-strong transition-[filter] hover:brightness-110"
         >
-          开始游戏
+          {ui.start}
         </button>
         <button
           type="button"
           onClick={() => setMode("read")}
           className="cursor-pointer text-base leading-12 font-semibold text-strong"
         >
-          直接阅读全文
+          {ui.readAll}
         </button>
         <a
           href={`mailto:${profile.email}`}
@@ -223,7 +225,7 @@ function Hint() {
           exit={{ opacity: 0 }}
           transition={{ delay: 0.6 }}
         >
-          拖动环顾，滚轮或双指缩放，点击发光的灯笼开门
+          {ui.hint}
         </motion.p>
       )}
     </AnimatePresence>
@@ -236,7 +238,7 @@ function WorldDial() {
   const setFocus = useWorldStore((state) => state.setFocus)
   return (
     <nav
-      aria-label="城堡之门"
+      aria-label={ui.castleDoor}
       className="absolute right-3 bottom-3 z-30 data-[hidden=true]:hidden md:right-auto md:bottom-6 md:left-6"
       // The opening page and an open door have the same links in words.
       data-hidden={focus !== null || intro}
@@ -246,7 +248,7 @@ function WorldDial() {
         className="size-20 md:size-28"
         link={(door) => ({
           href: `#${door.target}`,
-          "aria-label": `${door.name}之门，前往${door.label}`,
+          "aria-label": ui.door(door.name, door.label),
           onClick: (event) => {
             event.preventDefault()
             setFocus(focus === door.id ? null : door.id)
