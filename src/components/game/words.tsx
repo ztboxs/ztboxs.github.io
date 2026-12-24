@@ -18,7 +18,7 @@ import {
   watching as watchingWords,
 } from "@/content/story"
 import { drive, finalEnding, sit } from "@/content/story-later"
-import { BAG_SIZE, game, useGameStore } from "@/stores/game-store"
+import { BAG_SIZE, game, reading, useGameStore } from "@/stores/game-store"
 
 import {
   act,
@@ -62,8 +62,8 @@ const lean = (on: boolean) => {
 function useKeys() {
   useEffect(() => {
     const down = (event: KeyboardEvent) => {
-      const { book, options, line, near, busy, ...now } = game.get()
-      if (book || event.metaKey || event.ctrlKey || event.altKey) return
+      const { options, line, near, busy, ...now } = game.get()
+      if (reading() || event.metaKey || event.ctrlKey || event.altKey) return
       const { code } = event
       if (code === "Tab") {
         event.preventDefault()

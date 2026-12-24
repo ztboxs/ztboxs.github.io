@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react"
 import { gust } from "@/components/world/foliage"
 import { shoreOffset } from "@/components/world/terrain-shape"
 import type { Step } from "@/content/story"
-import { between, game, reached } from "@/stores/game-store"
+import { between, game, reached, reading } from "@/stores/game-store"
 
 import { begin, reachable } from "./chapters"
 import { steer } from "./drive"
@@ -63,9 +63,9 @@ export function Director() {
   useFrame((_, frame) => {
     const delta = Math.min(frame, 0.1)
     const { castle, hero, sky } = stage
-    const { busy, near, step, driving, book } = game.get()
+    const { busy, near, step, driving } = game.get()
     gust.value += (sky.gust - gust.value) * (1 - Math.exp(-1.6 * delta))
-    if (castle.pose) steer(delta, driving && !book ? keys() : null)
+    if (castle.pose) steer(delta, driving && !reading() ? keys() : null)
     else if (stage.ready) {
       const before = castle.dropped
       castle.time = Math.min(CASTLE_STOP, castle.time + delta)

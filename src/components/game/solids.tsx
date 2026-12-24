@@ -254,6 +254,10 @@ const hull = new THREE.BoxGeometry(6.4, 7, 3.1)
 
 export function TownSolids({ blockers }: { blockers: Blockers }) {
   const { scene } = useGLTF(TOWN_URL, false, true)
+  useEffect(() => {
+    stage.solid = true
+    return () => void (stage.solid = false)
+  }, [])
   const { houses, quay } = useMemo(() => {
     const piece = (name: string) =>
       atOrigin(scene.children.find((child) => child.name === name)!)

@@ -83,6 +83,7 @@ function Pages() {
         .find((c) => reached(Object.keys(c.notes)[0] as Step, step))?.id ??
       chapters[0].id
   )
+  const far = useGameStore((state) => state.far)
   const chapter = chapters.find((c) => c.id === id)!
   const { tone, page } = real[chapter.real]
   return (
@@ -108,9 +109,8 @@ function Pages() {
           </ul>
         </nav>
         <h2 className="mt-10 mb-3 text-[24px] leading-[1.4]">{book.left}</h2>
-        <Story chapter={chapter} step={step} />
+        <Story chapter={chapter} step={far} />
         <Log />
-        <Again />
       </div>
       <div
         key={id}
@@ -166,23 +166,5 @@ function Log() {
         ))}
       </ol>
     </>
-  )
-}
-
-function Again() {
-  const [sure, setSure] = useState(false)
-  return (
-    <button
-      type="button"
-      onBlur={() => setSure(false)}
-      onClick={() => {
-        if (!sure) return setSure(true)
-        game.restart()
-        location.reload()
-      }}
-      className="mt-auto cursor-pointer self-start pt-12 text-[15px] text-soft hover:text-ink"
-    >
-      {sure ? book.sure : book.again}
-    </button>
   )
 }

@@ -44,6 +44,10 @@ export const stage = {
 
   // Nothing moves until the island has finished loading.
   ready: false,
+  // The quay and the jetty have arrived and can be stood on.
+  solid: false,
+  // The page is about to load again: nothing more is saved.
+  leaving: false,
   // `dropped`: how far the scrap has fallen, 0 to 1.
   castle: {
     // Where the visitor pointed, while steering it with the mouse.

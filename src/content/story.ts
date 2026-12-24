@@ -433,12 +433,24 @@ export const book = {
   right: "艾伦真实做过的",
   later: "这一页还空着。走到那里再写。",
   close: "合上手账",
-  again: "从头再玩",
-  sure: "再点一次，从头开始",
+}
+export const picker = {
+  open: "选章节",
+  title: "从哪一章开始？",
+  now: "现在在这一章",
+  been: "走到过",
+  new: "还没走到",
+  sure: "再点一次，从这一章开始",
+  kept: "进度存在这台电脑的浏览器里。换章节不会丢掉手账和捡到的日志残页。",
+  again: "清空所有进度，从头再玩",
+  againSure: "再点一次，全部清空",
+  close: "关上章节列表",
 }
 export type Chapter = {
   id: string
   name: string
+  // 从选章节进来时，从哪一步开始。
+  from: Step
   // 右页放哪一段真实经历。
   real: "about" | "nomacook" | "companion" | "growth" | "road" | "contact"
   // 走到哪一步，左页就多哪一条。
@@ -448,6 +460,7 @@ export const chapters: Chapter[] = [
   {
     id: "prologue",
     name: "序章 码头",
+    from: "arrive",
     real: "about",
     notes: {
       arrive: "有人写信说城堡坏了。没有署名。",
@@ -459,6 +472,7 @@ export const chapters: Chapter[] = [
   {
     id: "listen",
     name: "第一章 听见",
+    from: "called",
     real: "nomacook",
     notes: {
       parts: "秋姨要一块更大的菜谱板。看她做了一次，才知道她是腾不出手。",
@@ -471,19 +485,28 @@ export const chapters: Chapter[] = [
   {
     id: "see",
     name: "第二章 看见",
+    from: "fog",
     real: "companion",
     notes: laterNotes.see,
   },
   {
     id: "wind",
     name: "第三章 风里的标签",
+    from: "wind",
     real: "growth",
     notes: laterNotes.wind,
   },
-  { id: "hill", name: "第四章 山顶", real: "road", notes: laterNotes.hill },
+  {
+    id: "hill",
+    name: "第四章 山顶",
+    from: "climb",
+    real: "road",
+    notes: laterNotes.hill,
+  },
   {
     id: "fire",
     name: "第五章 点火",
+    from: "offers",
     real: "contact",
     notes: laterNotes.fire,
   },

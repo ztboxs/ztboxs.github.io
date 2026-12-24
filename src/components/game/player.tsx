@@ -1,4 +1,8 @@
-import { CameraControls, useKeyboardControls } from "@react-three/drei"
+import {
+  CameraControls,
+  useKeyboardControls,
+  useProgress,
+} from "@react-three/drei"
 import { useFrame, useThree } from "@react-three/fiber"
 import {
   CapsuleCollider,
@@ -18,12 +22,13 @@ import {
 } from "@/components/world/terrain-shape"
 import { fromQuay } from "@/components/world/town"
 
-import { game, reached } from "@/stores/game-store"
+import { game, reached, reading } from "@/stores/game-store"
 
 import { Apprentice } from "./apprentice"
 import { leanShot } from "./chapters"
 import { advance } from "./script"
 import type { Keys } from "./keys"
+import { dryLand } from "./places"
 import type { Foot } from "./solids"
 import { footstep } from "./sound"
 import { stage } from "./stage"
@@ -39,15 +44,20 @@ const HALF_HEIGHT = 0.27
 const RADIUS = 0.26
 const SKIN = 0.02
 const FEET = HALF_HEIGHT + RADIUS + SKIN
+// Feet lower than this are in water one can't walk out of.
+const WET = -0.5
 
 // The boat lets the apprentice off at the far end of the jetty, facing land.
 // ?at=x,z starts somewhere else, for checking a place.
+const dry = () => dryLand.clone().setY(dryLand.y + FEET + 0.1)
 const landing = (() => {
   const at = new URLSearchParams(location.search).get("at")
   // A saved game goes on where it was left.
   const saved = game.get()
   if (!at && saved.at && reached("pile", saved.step)) {
     const [x, y, z] = saved.at
+    // Nor in the lake.
+    if (y - FEET < WET) return dry()
     // Never inside a hill, should the island have changed since.
     return new THREE.Vector3(
       x,
@@ -117,6 +127,11 @@ export function Player({
   const velocity = useRef(new THREE.Vector3())
   const grounded = useRef(false)
   const treading = useRef(0)
+  // Steps of the physics since there was something to stand on, how long that
+  // has taken, and when the walker was last pulled out of the lake.
+  const settled = useRef(0)
+  const waited = useRef(0)
+  const rescued = useRef(-Infinity)
   const spare = useMemo(
     () => ({
       look: new THREE.Vector3(),
@@ -264,6 +279,11 @@ export function Player({
   useBeforePhysicsStep(() => {
     const walk = controller.current
     if (!walk || !body.current || !capsule.current) return
+    // The quay is downloaded: until it is there, stay put instead of falling
+    // through where it will be.
+    if (!stage.solid) settled.current = 0
+    else settled.current++
+    if (settled.current < 4) return
     const dt = world.timestep
     const v = velocity.current
     const ease =
@@ -310,12 +330,12 @@ export function Player({
     // Where the figure is drawn, which is smoother than the physics' steps.
     const at = figure.current.parent!.getWorldPosition(spare.at)
     const pressed = keys()
-    const { busy, book } = game.get()
+    const { busy } = game.get()
     const { hero } = stage
     const v = velocity.current
     const steering =
       !busy &&
-      !book &&
+      !reading() &&
       (pressed.forward || pressed.back || pressed.left || pressed.right)
     if (hero.warp) {
       const { x, y, z } = hero.warp
@@ -405,14 +425,22 @@ export function Player({
     }
 
     // Remember dry ground, and go back there after a fall into the lake.
-    if (grounded.current && now > safe.current.next && at.y - FEET > -0.4) {
+    if (grounded.current && now > safe.current.next && at.y - FEET > -0.32) {
       safe.current.at.copy(at).y += 0.1
       safe.current.next = now + 1
-      if (!busy) game.set({ at: [at.x, at.y + 0.1, at.z] })
+      if (!busy && !stage.leaving) game.set({ at: [at.x, at.y + 0.1, at.z] })
     }
     stage.camera.heading = Math.atan2(look.x, look.z)
     const under = at.y < terrainHeight(at.x, at.z) - 0.1
-    if (at.y < -1.6 || under) {
+    // It never came: go on without it, on the grass.
+    waited.current =
+      stage.solid || useProgress.getState().active ? 0 : waited.current + delta
+    const without = waited.current > 12
+    if (without) stage.solid = true
+    if (without || (settled.current > 4 && (at.y - FEET < WET || under))) {
+      // Back to where it was dry. If that didn't hold either, to the grass.
+      if (without || now - rescued.current < 4) safe.current.at.copy(dry())
+      rescued.current = now
       body.current.setTranslation(safe.current.at, true)
       v.set(0, 0, 0)
       goal.current = null

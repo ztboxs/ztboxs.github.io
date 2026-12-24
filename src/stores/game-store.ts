@@ -22,6 +22,8 @@ export type Passenger = "fan" | "lan"
 
 type Saved = {
   step: Step
+  // The furthest the story has ever got, which going back doesn't undo.
+  far: Step
   bag: PartId[]
   // Where the apprentice was last seen.
   at: [number, number, number] | null
@@ -97,12 +99,15 @@ type GameState = Saved & {
   sitting: boolean
   ended: boolean
   book: boolean
+  // The list of chapters is open.
+  picking: boolean
   // Which chapter the notebook opens at.
   bookAt: string | null
 }
 
 const fresh: Omit<Saved, "sound"> = {
   step: "arrive",
+  far: "arrive",
   bag: [],
   at: null,
   kite: null,
@@ -127,6 +132,7 @@ const quiet = {
   sitting: false,
   ended: false,
   book: false,
+  picking: false,
   bookAt: null,
 }
 
@@ -134,8 +140,9 @@ export const useGameStore = create<GameState>()(
   persist((): GameState => ({ ...fresh, ...quiet, sound: true }), {
     name: "castle-game",
     version: 1,
-    partialize: ({ step, bag, at, kite, off, aboard, pages, sound }) => ({
+    partialize: ({ step, far, bag, at, kite, off, aboard, pages, sound }) => ({
       step,
+      far,
       bag,
       at,
       kite,
@@ -155,6 +162,9 @@ export const game = {
   restart: () => useGameStore.setState({ ...fresh, ...quiet }),
 }
 
+// Reading something that lies over the island: the keys belong to that.
+export const reading = () => game.get().book || game.get().picking
+
 export const reached = (step: Step, now: Step) =>
   steps.indexOf(now) >= steps.indexOf(step)
 
@@ -167,3 +177,10 @@ export const fitted = (step: Step) => reached("cook", step)
 
 export const lacking = (bag: PartId[]) =>
   needed.filter((part) => !bag.includes(part))
+
+const keepFar = ({ step, far }: GameState) => {
+  if (!reached(far, step) || step === far) return
+  useGameStore.setState({ far: step })
+}
+keepFar(useGameStore.getState())
+useGameStore.subscribe(keepFar)

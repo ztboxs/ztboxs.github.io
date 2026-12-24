@@ -10,7 +10,7 @@ import {
   terrainHeight,
 } from "@/components/world/terrain-shape"
 import { fromQuay, street } from "@/components/world/town"
-import type { PartId } from "@/content/story"
+import type { PartId, Step } from "@/content/story"
 
 import { CASTLE_STOP } from "./stage"
 
@@ -140,6 +140,18 @@ export const parked = {
   yaw: Math.atan2(-0.86, -0.5),
 }
 export const homecoming = ground(-9, 18.6)
+
+// Always dry, always there: grass, not something that has to be downloaded.
+export const dryLand = ground(7, -2)
+
+// Where one stands when a chapter is picked from the list.
+export const starts: Partial<Record<Step, THREE.Vector3>> = {
+  called: atCastle(4, 6.5),
+  fog: atStall(-0.9, 0.1, 1.5),
+  wind: ground(-4.5, 3),
+  climb: ground(-7, 7),
+  offers: atCastle(4, 8.5),
+}
 
 // --- 岛上的闲事. ---------------------------------------------------------------------
 

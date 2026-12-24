@@ -7,7 +7,9 @@ import { BAG_SIZE, between, game, lacking, reached } from "@/stores/game-store"
 
 import { asides } from "./asides"
 import { aimed, laterOffers, type Offer, resume } from "./later"
-import { ashiFound, atStall, castleSpot, partSpots } from "./places"
+import type { Step } from "@/content/story"
+
+import { ashiFound, atStall, castleSpot, partSpots, starts } from "./places"
 import { high, justEnded, release, scene } from "./scenes"
 import {
   advance,
@@ -545,6 +547,29 @@ export function begin() {
     endRun()
     game.hush()
   }
+}
+
+// Goes to the start of a chapter. The page loads again, so that nothing is
+// left over from wherever the story was.
+export function startAt(step: Step) {
+  const at = starts[step]
+  leave(() =>
+    game.set({
+      step,
+      at: at ? [at.x, at.y + 0.65, at.z] : null,
+      bag: [],
+      kite: null,
+      off: [],
+      aboard: [],
+    })
+  )
+}
+export const startOver = () => leave(game.restart)
+function leave(change: () => void) {
+  endRun()
+  stage.leaving = true
+  change()
+  location.reload()
 }
 
 export { advance }

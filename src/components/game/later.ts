@@ -3,7 +3,13 @@ import * as THREE from "three"
 import { terrainHeight } from "@/components/world/terrain-shape"
 import { chapterEnds, type Line, type Step } from "@/content/story"
 import * as story from "@/content/story-later"
-import { between, game, type Passenger, reached } from "@/stores/game-store"
+import {
+  between,
+  game,
+  type Passenger,
+  reached,
+  reading,
+} from "@/stores/game-store"
 
 import { castlePose, startDriving } from "./drive"
 import {
@@ -117,7 +123,7 @@ async function listenInFog() {
   await scene(() => tell(story.fog.start))
   for (;;) {
     if (game.get().step !== "fog") return
-    if (!game.get().busy && !game.get().book) {
+    if (!game.get().busy && !reading()) {
       const spot = ropeHeard ? wayToFan() : rope
       const far = farFrom(ropeHeard ? fanSeat : rope)
       const { sure } = story.fog
@@ -905,7 +911,7 @@ async function arrival() {
   // The picture stays as it was until the visitor turns away from it.
   Object.assign(stage.sky, { night: 0.12, dusk: 0.9, mist: 0.4 })
   game.set({ ended: true, line: null })
-  await until(() => !game.get().ended && !game.get().book)
+  await until(() => !game.get().ended && !reading())
   await fade(ashore)
 }
 function ashore() {

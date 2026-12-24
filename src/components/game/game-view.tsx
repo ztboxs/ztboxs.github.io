@@ -3,11 +3,12 @@ import { lazy, Suspense, useEffect, useState } from "react"
 
 import { Loading } from "@/components/explore/loading"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
-import { book, controls } from "@/content/story"
+import { book, controls, picker } from "@/content/story"
 import { sound } from "@/content/story-later"
 import { game, useGameStore } from "@/stores/game-store"
 import { useWorldStore } from "@/stores/world-store"
 
+import { ChapterList } from "./chapter-list"
 import { Notebook } from "./notebook"
 import { plaque } from "./plaque"
 import { Words } from "./words"
@@ -34,6 +35,13 @@ export function GameView() {
         </a>
         <div className="flex gap-3">
           <SoundButton />
+          <button
+            type="button"
+            onClick={() => game.set({ picking: true })}
+            className={plaque}
+          >
+            {picker.open}
+          </button>
           <BookButton />
           <button
             type="button"
@@ -47,6 +55,7 @@ export function GameView() {
       <Controls />
       <Words />
       <Notebook />
+      <ChapterList />
     </div>
   )
 }
