@@ -6,11 +6,13 @@ import * as THREE from "three"
 import { SmokeMaterial } from "./daylight"
 import { paint } from "./parts"
 import { castleAt } from "./places"
-import { paintedToon } from "./toon"
+import { weathered } from "./weathered"
 
 type Vec3 = [number, number, number]
 
-const MODEL_URL = "/models/castle.glb"
+// Phones and tablets get a lighter cut of the same model.
+const LITE = matchMedia("(max-width: 767px), (pointer: coarse)").matches
+const MODEL_URL = LITE ? "/models/castle-lite.glb" : "/models/castle.glb"
 
 // The walking castle is a downloaded model (cadnav.com, credited in
 // `credits`), cut down for the web. In its own units it faces +x, stands on
@@ -42,27 +44,22 @@ function useCastleModel() {
   const { scene } = useGLTF(MODEL_URL, false, true)
   return useMemo(() => {
     const model = scene.clone(true)
-    // Swap the file's materials for the island's cel paint, keeping its
-    // textures. Windows take the shared glass, which lights up after dark.
-    const painted = new Map<THREE.Material, THREE.Material>()
+    // Swap the file's materials for weathered paint, keeping its textures.
+    // Windows take the shared glass, which lights up after dark.
+    const painted = new Map<string, THREE.Material>()
     model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return
       const source = object.material as THREE.MeshStandardMaterial
-      let material = painted.get(source)
+      let material = painted.get(source.name)
       if (!material) {
         material =
           source.name === "window"
             ? paint.glass
-            : paintedToon({
-                map: source.map,
-                // The textures are dark for this bright island; lift them so
-                // the face still reads on its shaded side.
-                color: source.color.clone().multiplyScalar(1.7),
-                side: THREE.DoubleSide,
-                brush: 0.06,
-                brushScale: 1.4,
+            : weathered(source, {
+                rust: source.name.startsWith("metal") ? 1 : 0,
+                relief: !LITE,
               })
-        painted.set(source, material)
+        painted.set(source.name, material)
       }
       object.material = material
       object.castShadow = true
