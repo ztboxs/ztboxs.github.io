@@ -1,6 +1,7 @@
 import type { Line } from "@/content/story"
 import { game } from "@/stores/game-store"
 
+import { chirp } from "./sound"
 import { stage } from "./stage"
 
 // The story is told by plain functions that wait: for a line to be read, an
@@ -46,11 +47,14 @@ export async function tell(lines: Line[]) {
         : stage.aunt.act === "talk"
           ? "idle"
           : stage.aunt.act
+    stage.speaking = line.who ?? null
     if (line.who === "ashi") flash(1)
+    if (line.who === "ashi" || line.who === "box") chirp(line.who)
     game.set({ line, options: null })
     await hold<number>((done) => (next = done))
   }
   if (stage.aunt.act === "talk") stage.aunt.act = "idle"
+  stage.speaking = null
   game.set({ line: null })
 }
 
@@ -85,11 +89,25 @@ export function flash(times: number, long = false) {
   })
 }
 
+// Said in passing: it stays for a few seconds and stops nobody.
+let murmurs = 0
+export function murmur(line: Line, seconds = 4) {
+  const mine = ++murmurs
+  if (line.who === "ashi") {
+    flash(1)
+    chirp("ashi")
+  }
+  game.set({ murmur: line })
+  void wait(seconds).then(() => {
+    if (mine === murmurs) game.set({ murmur: null })
+  })
+}
+
 export async function curtain(title: string, text: string, then: () => void) {
   game.set({ curtain: { title, text } })
-  await wait(1)
+  await wait(title ? 1 : 0.8)
   then()
-  await wait(2)
+  await wait(title ? 2 : 0.7)
   game.set({ curtain: null })
   await wait(0.7)
 }

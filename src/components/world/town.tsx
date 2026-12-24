@@ -65,7 +65,10 @@ export const jetty: Placed = {
   yaw: facing(out),
   position: fromQuay(JETTY_LENGTH / 2, 0).setY(QUAY_HEIGHT - 2.05),
 }
-const ship = { yaw: facing(out) + Math.PI / 2, position: fromQuay(6.2, 3.1) }
+export const ship = {
+  yaw: facing(out) + Math.PI / 2,
+  position: fromQuay(6.2, 3.1),
+}
 const rowboat = { yaw: facing(out) + 0.25, position: fromQuay(3, -2.2) }
 
 // The file spreads its pieces out; bring one back to its own origin.

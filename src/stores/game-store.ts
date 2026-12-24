@@ -10,23 +10,69 @@ import {
   type Step,
   steps,
 } from "@/content/story"
+import type { KiteId, LoadId } from "@/content/story-later"
 
 export const BAG_SIZE = 3
 
 // Something within reach that E would act on.
 export type Near = { id: string; label: string }
 
+// Who came along when the castle left.
+export type Passenger = "fan" | "lan"
+
 type Saved = {
   step: Step
   bag: PartId[]
   // Where the apprentice was last seen.
   at: [number, number, number] | null
+  // Which kite went up, what came off the castle, who is on board, and which
+  // of the twelve pages have been found.
+  kite: KiteId | null
+  off: LoadId[]
+  aboard: Passenger[]
+  pages: number[]
+  sound: boolean
 }
+
+// The bigger things to do with one's hands. Only one is open at a time.
+export type Play =
+  // Watching for the right moment, a few times over.
+  | {
+      kind: "spot"
+      count: number
+      total: number
+      note: string | null
+      hint: string
+      button: string
+      left: (n: number) => string
+    }
+  // How fast the talking box should turn.
+  | { kind: "pace"; value: number }
+  // Which two words on the paper tags belong together.
+  | { kind: "words"; picked: string[] }
+  // Aiming the telescope, then joining the stars.
+  | {
+      kind: "stars"
+      aimed: boolean
+      joined: number[]
+      note: string | null
+      stuck: boolean
+    }
+  // A drink of one's own.
+  | {
+      kind: "mix"
+      strong: number
+      sour: number
+      sweet: number
+      notes: string[]
+    }
 
 type GameState = Saved & {
   // The words on screen, and the answers to choose from.
   line: Line | null
   options: string[] | null
+  // Something said in passing, while walking on.
+  murmur: Line | null
   near: Near | null
   // A scene is running: no walking about.
   busy: boolean
@@ -42,29 +88,62 @@ type GameState = Saved & {
   } | null
   // Which of 阿拾's skills are switched on, while she makes up her mind.
   tuning: Record<Skill, boolean> | null
+  play: Play | null
+  // Paper tags caught so far.
+  tags: number
+  // What to do right now, where one step has several parts.
+  goal: string | null
+  driving: boolean
+  sitting: boolean
   ended: boolean
   book: boolean
+  // Which chapter the notebook opens at.
+  bookAt: string | null
 }
 
-const fresh: Saved = { step: "arrive", bag: [], at: null }
+const fresh: Omit<Saved, "sound"> = {
+  step: "arrive",
+  bag: [],
+  at: null,
+  kite: null,
+  off: [],
+  aboard: [],
+  pages: [],
+}
 const quiet = {
   line: null,
   options: null,
+  murmur: null,
   near: null,
   busy: false,
   curtain: null,
   watching: null,
   cooking: null,
   tuning: null,
+  play: null,
+  tags: 0,
+  goal: null,
+  driving: false,
+  sitting: false,
   ended: false,
   book: false,
+  bookAt: null,
 }
 
 export const useGameStore = create<GameState>()(
-  persist((): GameState => ({ ...fresh, ...quiet }), {
+  persist((): GameState => ({ ...fresh, ...quiet, sound: true }), {
     name: "castle-game",
     version: 1,
-    partialize: ({ step, bag, at }) => ({ step, bag, at }),
+    partialize: ({ step, bag, at, kite, off, aboard, pages, sound }) => ({
+      step,
+      bag,
+      at,
+      kite,
+      off,
+      aboard,
+      pages,
+      sound,
+    }),
   })
 )
 
@@ -78,6 +157,10 @@ export const game = {
 
 export const reached = (step: Step, now: Step) =>
   steps.indexOf(now) >= steps.indexOf(step)
+
+// From one step up to, but not including, another.
+export const between = (from: Step, to: Step, now: Step) =>
+  reached(from, now) && !reached(to, now)
 
 // 阿拾 has its ears and mouth from the moment they are fitted.
 export const fitted = (step: Step) => reached("cook", step)

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog"
 import { featuredProjects } from "@/content/site"
 import { book, type Chapter, chapters, type Step, title } from "@/content/story"
+import { logPages, pageWords } from "@/content/story-later"
 import { game, reached, useGameStore } from "@/stores/game-store"
 
 const project = (id: string) => (
@@ -52,7 +53,10 @@ export function Notebook() {
   const open = useGameStore((state) => state.book)
   const popup = useRef<HTMLDivElement>(null)
   return (
-    <Dialog open={open} onOpenChange={(book) => game.set({ book })}>
+    <Dialog
+      open={open}
+      onOpenChange={(book) => game.set({ book, bookAt: null })}
+    >
       <DialogPortal>
         <DialogPrimitive.Popup
           ref={popup}
@@ -69,7 +73,16 @@ export function Notebook() {
 
 function Pages() {
   const step = useGameStore((state) => state.step)
-  const [id, setId] = useState(reached("parts", step) ? "listen" : "prologue")
+  // Open at the chapter the story has got to, unless something else is asked
+  // for.
+  const [id, setId] = useState(
+    () =>
+      game.get().bookAt ??
+      [...chapters]
+        .reverse()
+        .find((c) => reached(Object.keys(c.notes)[0] as Step, step))?.id ??
+      chapters[0].id
+  )
   const chapter = chapters.find((c) => c.id === id)!
   const { tone, page } = real[chapter.real]
   return (
@@ -96,6 +109,7 @@ function Pages() {
         </nav>
         <h2 className="mt-10 mb-3 text-[24px] leading-[1.4]">{book.left}</h2>
         <Story chapter={chapter} step={step} />
+        <Log />
         <Again />
       </div>
       <div
@@ -120,7 +134,6 @@ function Pages() {
 }
 
 function Story({ chapter, step }: { chapter: Chapter; step: Step }) {
-  if (!chapter.notes) return <p className="text-soft">{book.empty}</p>
   const notes = Object.entries(chapter.notes).filter(([at]) =>
     reached(at as Step, step)
   )
@@ -130,6 +143,30 @@ function Story({ chapter, step }: { chapter: Chapter; step: Step }) {
       {note}
     </p>
   ))
+}
+
+// The old builder's log, as far as its pages have turned up.
+function Log() {
+  const pages = useGameStore((state) => state.pages)
+  if (!pages.length) return null
+  return (
+    <>
+      <h2 className="mt-10 mb-3 text-[24px] leading-[1.4]">
+        {pageWords.title}
+        <span className="ml-[0.6em] text-[15px] text-soft">
+          {pages.length} / {logPages.length}
+        </span>
+      </h2>
+      <ol>
+        {pages.map((i) => (
+          <li key={i} className="mt-[0.5em] flex max-w-[25em] gap-[0.8em]">
+            <span className="min-w-[1.4em] text-soft">{i + 1}</span>
+            {logPages[i]}
+          </li>
+        ))}
+      </ol>
+    </>
+  )
 }
 
 function Again() {

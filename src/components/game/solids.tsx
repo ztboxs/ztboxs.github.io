@@ -31,13 +31,29 @@ import {
   atOrigin,
   JETTY_LENGTH,
   jetty,
+  ship,
   street,
   TOWN_URL,
 } from "@/components/world/town"
 import { cottageSpot } from "@/components/world/town-plan"
 import { plant, TREES_URL } from "@/components/world/trees"
 
-import { stall } from "./places"
+import { between, reached, useGameStore } from "@/stores/game-store"
+
+import {
+  barSpot,
+  berthYaw,
+  boxSpot,
+  fanSeat,
+  gifts,
+  rigSpot,
+  ROOM,
+  seats,
+  stall,
+  theatre,
+  wallSpot,
+  yard,
+} from "./places"
 import { stage } from "./stage"
 
 // Everything the apprentice can stand on or bump into. None of it is drawn.
@@ -233,6 +249,9 @@ function footprint(
 const pointsOf = (geometry: THREE.BufferGeometry) =>
   geometry.attributes.position.array as Float32Array
 
+// The ship from keel to mast, so the camera on the jetty stays out of its sails.
+const hull = new THREE.BoxGeometry(6.4, 7, 3.1)
+
 export function TownSolids({ blockers }: { blockers: Blockers }) {
   const { scene } = useGLTF(TOWN_URL, false, true)
   const { houses, quay } = useMemo(() => {
@@ -269,6 +288,7 @@ export function TownSolids({ blockers }: { blockers: Blockers }) {
   }, [scene])
   return (
     <>
+      <Blocker geometry={hull} {...ship} blockers={blockers} />
       <RigidBody type="fixed" colliders={false}>
         <TrimeshCollider args={[quay.vertices, quay.indices]} />
         {/* The jetty's planks, as one flat board. */}
@@ -437,8 +457,11 @@ export function CastleSolids({
   const at = useRef(new THREE.Vector3())
   useFrame(() => {
     if (heap.current) {
-      const spot = castleAt(stage.castle.time, heap.current.position)
-      heap.current.rotation.y = spot.yaw
+      const { pose, time } = stage.castle
+      if (pose) heap.current.position.copy(pose.at)
+      heap.current.rotation.y = pose
+        ? pose.yaw
+        : castleAt(time, heap.current.position).yaw
     }
     shinsRef.current.forEach((shin, i) => {
       if (!middles.current[i]) {
@@ -458,6 +481,80 @@ export function CastleSolids({
     <group ref={heap} scale={CASTLE_SCALE}>
       <Blocker geometry={hull} blockers={blockers} />
     </group>
+  )
+}
+
+// What the later chapters put in the way, while it is there.
+function Later() {
+  const step = useGameStore((state) => state.step)
+  const aboard = useGameStore((state) => state.aboard)
+  const block = (
+    key: string,
+    { x, y, z }: THREE.Vector3,
+    size: [number, number, number],
+    yaw = 0
+  ) => (
+    <CuboidCollider
+      key={key}
+      args={size}
+      position={[x, y + size[1], z]}
+      rotation={[0, yaw, 0]}
+    />
+  )
+  const round = (key: string, { x, y, z }: THREE.Vector3, radius: number) => (
+    <CylinderCollider
+      key={key}
+      args={[0.7, radius]}
+      position={[x, y + 0.7, z]}
+    />
+  )
+  const solids = [
+    block("bar", barSpot.position, [0.65, 0.5, 0.25], barSpot.yaw),
+    ...seats.flatMap(({ position, yaw, bench }, i) =>
+      bench ? [block(`bench${i}`, position, [0.57, 0.17, 0.16], yaw)] : []
+    ),
+  ]
+  if (reached("fog", step)) {
+    if (!between("offers", "free", step) && !aboard.includes("fan"))
+      solids.push(round("fan", fanSeat, 0.28))
+    solids.push(
+      block("box", boxSpot, [0.32, 0.6, 0.27], berthYaw),
+      block("rig", rigSpot, [0.27, 0.6, 0.32], berthYaw)
+    )
+  }
+  if (reached("wind", step)) {
+    for (const [i, x, z] of [
+      [0, -1.05, 0.1],
+      [1, 0, -0.35],
+      [2, 1.1, 0.15],
+    ])
+      solids.push(round(`vat${i}`, yard.at(x, 0, z), 0.38))
+    solids.push(block("wall", wallSpot.position, [1, 0.9, 0.12], wallSpot.yaw))
+  }
+  if (between("show", "climb", step))
+    solids.push(
+      block("stage", theatre.at(0, 0, -0.3), [1.28, 0.9, 0.5], theatre.yaw)
+    )
+  if (between("offers", "drive", step))
+    solids.push(
+      block("stove", gifts.aunt.position, [0.57, 0.9, 0.45], gifts.aunt.yaw),
+      block("boiler", gifts.fan.position, [0.85, 0.7, 0.55], gifts.fan.yaw),
+      block("pipe", gifts.lan.position, [1.9, 0.27, 0.28], gifts.lan.yaw)
+    )
+  // Remade whenever something comes or goes.
+  return (
+    <RigidBody
+      key={solids.map(({ key }) => key).join()}
+      type="fixed"
+      colliders={false}
+    >
+      {solids}
+      {/* The floor of the room in the castle. */}
+      <CuboidCollider
+        args={[3, 0.2, 3]}
+        position={[ROOM.x, ROOM.y - 0.2, ROOM.z]}
+      />
+    </RigidBody>
   )
 }
 
@@ -483,6 +580,7 @@ export function IslandSolids() {
   return (
     <>
       <Kitchen />
+      <Later />
       <Ground />
       <Shore />
       <SmallThings />

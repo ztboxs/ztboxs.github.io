@@ -28,8 +28,21 @@ import { Director } from "./director"
 import { Findings } from "./findings"
 import { keyMap, releaseKeys } from "./keys"
 import { Kitchen } from "./kitchen"
-import { partSpots, scrap } from "./places"
+import { People } from "./people"
+import {
+  barSpot,
+  gifts,
+  logSpot,
+  pageSpots,
+  partSpots,
+  scrap,
+  seats,
+  theatre,
+  wallSpot,
+  yard,
+} from "./places"
 import { Player } from "./player"
+import { Lamp, Sets } from "./sets"
 import {
   CastleSolids,
   type Foot,
@@ -49,6 +62,20 @@ const BARE = [
     z,
     r: 0.55,
   })),
+  ...pageSpots.map(({ x, z }) => ({ x, z, r: 0.5 })),
+  ...seats.map(({ position: { x, z } }) => ({ x, z, r: 0.7 })),
+  ...Object.values(gifts).map(({ position: { x, z } }) => ({ x, z, r: 1.1 })),
+  { x: barSpot.position.x, z: barSpot.position.z, r: 0.9 },
+  { x: logSpot.x, z: logSpot.z, r: 0.5 },
+  { x: yard.position.x, z: yard.position.z, r: 2.1 },
+  // Room to see the people in the yard and in front of the stage.
+  ...[1.4, 3.4]
+    .map((front) => ({ at: yard.at(0, 0, front), r: 1.6 }))
+    .map(({ at: { x, z }, r }) => ({ x, z, r })),
+  ...[0, 2, 4.2]
+    .map((front) => theatre.at(0, 0, front))
+    .map(({ x, z }) => ({ x, z, r: 2.2 })),
+  { x: wallSpot.position.x, z: wallSpot.position.z, r: 1 },
 ]
 
 // The same island as the one seen from the air, at a walker's height: shorter
@@ -79,11 +106,12 @@ export default function GameScene() {
           onDecline={() => setSharpness((now) => Math.max(0.7, now - 0.35))}
         />
         <fog attach="fog" args={[palette.skyHorizon, 60, 420]} />
-        <Daylight shadows={4096} />
+        <Daylight shadows={4096} mood={stage.sky} />
+        <Lamp />
         <Sky />
         <Terrain />
         <Grass count={52000} size={0.42} clear={BARE} />
-        <Props flowers={FLOWERS} />
+        <Props flowers={FLOWERS} clear={BARE} />
         <Birds />
         <Arriving>
           <Trees />
@@ -100,6 +128,12 @@ export default function GameScene() {
         <Arriving>
           <Findings />
           <Ashi />
+        </Arriving>
+        <Arriving>
+          <Sets />
+        </Arriving>
+        <Arriving>
+          <People />
         </Arriving>
         <Suspense fallback={null}>
           <Physics updatePriority={-3}>

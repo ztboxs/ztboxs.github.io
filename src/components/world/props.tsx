@@ -172,7 +172,18 @@ function wildflower() {
   return geometry
 }
 
-function Flowers({ count = 1400, size }: { count?: number; size: number }) {
+type Spots = { x: number; z: number; r: number }[]
+const nowhere: Spots = []
+
+function Flowers({
+  count = 1400,
+  size,
+  clear,
+}: {
+  count?: number
+  size: number
+  clear: Spots
+}) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const geometry = useMemo(() => wildflower(), [])
   const material = useMemo(() => {
@@ -192,6 +203,7 @@ function Flowers({ count = 1400, size }: { count?: number; size: number }) {
       const a = random() * Math.PI * 2
       const fx = places.meadow.x + Math.cos(a) * r
       const fz = places.meadow.z + Math.sin(a) * r
+      if (clear.some(({ x, z, r }) => Math.hypot(fx - x, fz - z) < r)) continue
       // Flowers gather in drifts.
       if (noise2(fx * 0.35, fz * 0.35) < -0.2 && random() > 0.15) continue
       flower.position.set(fx, terrainHeight(fx, fz) - 0.03, fz)
@@ -210,7 +222,7 @@ function Flowers({ count = 1400, size }: { count?: number; size: number }) {
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     mesh.computeBoundingSphere()
-  }, [count, size])
+  }, [count, size, clear])
   return <instancedMesh ref={ref} args={[geometry, material, count]} />
 }
 
@@ -255,10 +267,16 @@ export const fences: { from: [number, number]; to: [number, number] }[] = [
   { from: [meadow.x - 2, meadow.z + 5], to: [meadow.x + 3, meadow.z + 6] },
 ]
 
-function Meadow({ flowers }: { flowers: [count: number, size: number] }) {
+function Meadow({
+  flowers,
+  clear,
+}: {
+  flowers: [count: number, size: number]
+  clear: Spots
+}) {
   return (
     <>
-      <Flowers count={flowers[0]} size={flowers[1]} />
+      <Flowers count={flowers[0]} size={flowers[1]} clear={clear} />
       <Arriving>
         <Clouds
           texture="/textures/cloud.png"
@@ -420,15 +438,19 @@ function signPaint(colour: string) {
 }
 
 // `flowers` is how many and how big: from the air they are few and large.
+// `clear` lists round spots where none should grow; keep the same array
+// between renders.
 export function Props({
   flowers = [1400, 1.25],
+  clear = nowhere,
 }: {
   flowers?: [count: number, size: number]
+  clear?: Spots
 }) {
   return (
     <>
       <Harbour />
-      <Meadow flowers={flowers} />
+      <Meadow flowers={flowers} clear={clear} />
       <Lookout />
     </>
   )

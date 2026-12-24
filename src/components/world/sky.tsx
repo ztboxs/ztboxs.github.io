@@ -4,7 +4,7 @@ import { useMemo, useRef } from "react"
 import * as THREE from "three"
 
 import { Arriving } from "./arriving"
-import { night, SUN_DIRECTION, tint } from "./daylight"
+import { dusk, mist, night, SUN_DIRECTION, tint } from "./daylight"
 import { noise2 } from "./terrain-shape"
 import { palette } from "./toon"
 
@@ -22,6 +22,8 @@ uniform vec3 uHorizon;
 uniform vec3 uSun;
 uniform float uNight;
 uniform float uTime;
+uniform float uDusk;
+uniform float uMist;
 varying vec3 vDirection;
 
 float starHash(vec3 p) {
@@ -38,6 +40,11 @@ void main() {
   float sun = max(dot(direction, uSun), 0.0);
   day = mix(day, vec3(1.0, 0.97, 0.86), pow(sun, 18.0) * 0.55);
 
+  // Evening: the sky burns low and turns violet overhead.
+  vec3 glow = mix(vec3(0.98, 0.66, 0.42), vec3(0.42, 0.44, 0.66), pow(up, 0.42));
+  glow = mix(glow, vec3(1.0, 0.8, 0.5), pow(sun, 6.0) * 0.5);
+  day = mix(day, glow, uDusk);
+
   // Night: deep blue overhead, a few twinkling stars and a pale moon.
   vec3 dark = mix(vec3(0.13, 0.17, 0.34), vec3(0.02, 0.035, 0.11), pow(up, 0.5));
   float seed = starHash(floor(direction * 320.0));
@@ -48,7 +55,9 @@ void main() {
   dark += vec3(0.22, 0.27, 0.42) * pow(max(toMoon, 0.0), 40.0);
   dark = mix(dark, vec3(1.0, 0.96, 0.82), smoothstep(0.99935, 0.9996, toMoon));
 
-  gl_FragColor = vec4(mix(day, dark, uNight), 1.0);
+  vec3 colour = mix(day, dark, uNight);
+  colour = mix(colour, vec3(0.66, 0.7, 0.73) * (1.0 - uNight * 0.6), uMist * (1.0 - up * 0.35));
+  gl_FragColor = vec4(colour, 1.0);
 }
 `
 
@@ -66,6 +75,8 @@ function SkyDome() {
           uSun: { value: SUN_DIRECTION },
           uNight: night,
           uTime: { value: 0 },
+          uDusk: dusk,
+          uMist: mist,
         },
       }),
     []

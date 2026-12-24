@@ -1,4 +1,5 @@
 import { useGLTF } from "@react-three/drei"
+import type { ThreeElements } from "@react-three/fiber"
 import { useMemo } from "react"
 import * as THREE from "three"
 
@@ -7,7 +8,10 @@ import { weathered } from "@/components/world/weathered"
 // 阿拾, 秋姨's kitchen and the parts under the castle, built by things.mjs.
 // Every named piece stands on y = 0 and faces +z, in the island's units.
 const THINGS_URL = "/models/things.glb"
+// What the later chapters need, built the same way by more.mjs.
+const MORE_URL = "/models/more.glb"
 useGLTF.preload(THINGS_URL, false, true)
+useGLTF.preload(MORE_URL, false, true)
 
 // Lit from inside: 阿拾's lamp, and the fire in the stove. The lamp's vertex
 // colours say how near the flame each spot is.
@@ -36,10 +40,12 @@ function paintFor(source: THREE.MeshStandardMaterial) {
         ? glowing(source, "#ffc257")
         : source.name === "ember"
           ? glowing(source, "#ff7a22")
-          : weathered(source, {
-              rust: /copper|iron/.test(source.name) ? 0.35 : 0,
-              relief: false,
-            })
+          : source.name === "pane"
+            ? new THREE.MeshBasicMaterial({ color: "#3a4666" })
+            : weathered(source, {
+                rust: /copper|iron/.test(source.name) ? 0.35 : 0,
+                relief: false,
+              })
     painted.set(source.name, material)
   }
   return material
@@ -48,9 +54,10 @@ function paintFor(source: THREE.MeshStandardMaterial) {
 // A piece of its own to place and move. `own` names materials it shouldn't
 // share with other pieces, because they change.
 export function useThing(name: string, own?: string) {
-  const { scene } = useGLTF(THINGS_URL, false, true)
+  const [things, more] = useGLTF([THINGS_URL, MORE_URL], false, true)
   return useMemo(() => {
-    const thing = scene.getObjectByName(name)!.clone(true)
+    const thing = (things.scene.getObjectByName(name) ??
+      more.scene.getObjectByName(name))!.clone(true)
     thing.position.set(0, 0, 0)
     const mine = new Map<string, THREE.MeshStandardMaterial>()
     thing.traverse((object) => {
@@ -69,5 +76,18 @@ export function useThing(name: string, own?: string) {
     })
     const part = (child: string) => thing.getObjectByName(child)!
     return { thing, part, paint: (skin: string) => mine.get(skin)! }
-  }, [scene, name, own])
+  }, [things, more, name, own])
+}
+
+// One that only stands there.
+export function Thing({
+  name,
+  ...place
+}: { name: string } & ThreeElements["group"]) {
+  const { thing } = useThing(name)
+  return (
+    <group {...place}>
+      <primitive object={thing} />
+    </group>
+  )
 }

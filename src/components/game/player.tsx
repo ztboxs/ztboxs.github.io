@@ -11,7 +11,11 @@ import {
 import { type RefObject, useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 
-import { terrainHeight } from "@/components/world/terrain-shape"
+import {
+  QUAY_HEIGHT,
+  shoreOffset,
+  terrainHeight,
+} from "@/components/world/terrain-shape"
 import { fromQuay } from "@/components/world/town"
 
 import { game, reached } from "@/stores/game-store"
@@ -21,6 +25,7 @@ import { leanShot } from "./chapters"
 import { advance } from "./script"
 import type { Keys } from "./keys"
 import type { Foot } from "./solids"
+import { footstep } from "./sound"
 import { stage } from "./stage"
 
 const PACE = 2.6
@@ -70,6 +75,15 @@ const LOOK_UP = Math.PI / 2 + 1.3
 
 const { damp, clamp, smoothstep } = THREE.MathUtils
 
+function underfoot({ x, y, z }: THREE.Vector3) {
+  if (y > 100) return "wood"
+  const off = shoreOffset(x, z)
+  if (off > 2.4 && y > FEET + 0.8) return "wood"
+  return off > -4 && off <= 2.4 && Math.abs(y - FEET - QUAY_HEIGHT) < 0.25
+    ? "stone"
+    : "grass"
+}
+
 // Someone to walk the island as: keys or a click on the ground to walk, drag
 // to look round, the wheel to come closer.
 export function Player({
@@ -102,6 +116,7 @@ export function Player({
   const wish = useRef(new THREE.Vector3())
   const velocity = useRef(new THREE.Vector3())
   const grounded = useRef(false)
+  const treading = useRef(0)
   const spare = useMemo(
     () => ({
       look: new THREE.Vector3(),
@@ -131,14 +146,21 @@ export function Player({
   // Dragging up and down tips the view. Going round is left to the controls.
   useEffect(() => {
     let last: number | null = null
+    let across = 0
     const down = (event: PointerEvent) => {
-      if (event.button !== 1) last = event.clientY
+      if (event.button === 1) return
+      last = event.clientY
+      across = event.clientX
     }
     const move = (event: PointerEvent) => {
       if (last === null) return
       const turn =
         ((last - event.clientY) / canvas.clientHeight) * Math.PI * 1.4
       last = event.clientY
+      if (game.get().driving)
+        stage.camera.round -=
+          ((event.clientX - across) / canvas.clientWidth) * 4
+      across = event.clientX
       tilt.current.wanted = clamp(
         tilt.current.wanted + turn,
         LOOK_DOWN,
@@ -177,7 +199,8 @@ export function Player({
       from = null
       if (moved > 6 || held > 500) return
       // During a scene a click means: go on.
-      if (game.get().busy) return advance()
+      const { busy, driving, line } = game.get()
+      if (busy && (!driving || line)) return advance()
       const box = canvas.getBoundingClientRect()
       caster.setFromCamera(
         new THREE.Vector2(
@@ -187,6 +210,12 @@ export function Player({
         camera
       )
       const { origin, direction } = caster.ray
+      if (driving) {
+        // The castle goes where one points, on land or at sea.
+        const far = direction.y < 0 ? Math.min(90, -origin.y / direction.y) : 90
+        stage.castle.heading = caster.ray.at(far, new THREE.Vector3())
+        return
+      }
       const hit = world.castRay(
         new rapier.Ray(origin, direction),
         120,
@@ -283,10 +312,25 @@ export function Player({
     const pressed = keys()
     const { busy, book } = game.get()
     const { hero } = stage
+    const v = velocity.current
     const steering =
       !busy &&
       !book &&
       (pressed.forward || pressed.back || pressed.left || pressed.right)
+    if (hero.warp) {
+      const { x, y, z } = hero.warp
+      body.current.setTranslation({ x, y: y + FEET + 0.03, z }, true)
+      at.copy(hero.warp).y += FEET
+      safe.current.at.copy(at).y += 0.1
+      safe.current.next = now + 0.5
+      stage.trail.length = 0
+      v.set(0, 0, 0)
+      goal.current = null
+      eyes.current = at.y + EYES
+      hero.warp = null
+      hero.at.copy(at).y -= FEET
+      return
+    }
     if (hero.walkTo) {
       goal.current = { at: hero.walkTo.clone(), best: Infinity, since: 0 }
       hero.walkTo = null
@@ -340,7 +384,15 @@ export function Player({
       }
     }
 
-    const v = velocity.current
+    // Footsteps, on whatever is underfoot.
+    const pace = Math.hypot(v.x, v.z)
+    if (grounded.current && pace > 0.6) {
+      treading.current += pace * delta
+      if (treading.current > (pace > 3.4 ? 1.05 : 0.68)) {
+        treading.current = 0
+        footstep(underfoot(at), pace > 3.4)
+      }
+    }
     speed.current = damp(speed.current, Math.hypot(v.x, v.z), 14, delta)
     // Standing still in a scene, look at whatever it is about.
     if (busy && !way.lengthSq() && hero.face)
@@ -358,6 +410,7 @@ export function Player({
       safe.current.next = now + 1
       if (!busy) game.set({ at: [at.x, at.y + 0.1, at.z] })
     }
+    stage.camera.heading = Math.atan2(look.x, look.z)
     const under = at.y < terrainHeight(at.x, at.z) - 0.1
     if (at.y < -1.6 || under) {
       body.current.setTranslation(safe.current.at, true)
@@ -439,7 +492,10 @@ export function Player({
     const view = scene.current
     if (shot) {
       const { from, to } = stage.pan.lean ? leanShot : shot
-      const ease = view.share < 0.02 ? 1 : 1 - Math.exp(-4 * delta)
+      const cut = stage.camera.cut || view.share < 0.02
+      const ease = cut ? 1 : 1 - Math.exp(-4 * delta)
+      if (stage.camera.cut) view.share = 1
+      stage.camera.cut = false
       view.from.lerp(from, ease)
       view.to.lerp(to, ease)
     }

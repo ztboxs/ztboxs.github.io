@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { Loading } from "@/components/explore/loading"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
 import { book, controls } from "@/content/story"
+import { sound } from "@/content/story-later"
 import { game, useGameStore } from "@/stores/game-store"
 import { useWorldStore } from "@/stores/world-store"
 
@@ -32,6 +33,7 @@ export function GameView() {
           离开
         </a>
         <div className="flex gap-3">
+          <SoundButton />
           <BookButton />
           <button
             type="button"
@@ -49,9 +51,27 @@ export function GameView() {
   )
 }
 
+function SoundButton() {
+  const on = useGameStore((state) => state.sound)
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.currentTarget.blur()
+        game.set({ sound: !on })
+      }}
+      className={plaque}
+    >
+      {on ? sound.on : sound.off}
+    </button>
+  )
+}
+
 function BookButton() {
   // Not in the middle of something that needs both hands.
-  const busy = useGameStore((state) => !!(state.cooking || state.watching))
+  const busy = useGameStore(
+    (state) => !!(state.cooking || state.watching || state.play)
+  )
   if (busy) return null
   return (
     <button
@@ -83,9 +103,14 @@ function Controls() {
       window.removeEventListener("pointerdown", start)
     }
   }, [busy])
+  // The same strip of screen is used for what is said in passing.
+  const taken = useGameStore(
+    (state) =>
+      state.busy || state.driving || Boolean(state.sitting || state.murmur)
+  )
   return (
     <AnimatePresence>
-      {shown && !busy && (
+      {shown && !taken && (
         <motion.p
           data-tone="room"
           className="pointer-events-none absolute inset-x-0 bottom-8 z-20 mx-auto w-fit max-w-[90vw] rounded-[3px] bg-ground px-5 py-2 text-center leading-7"

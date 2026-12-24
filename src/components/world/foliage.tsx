@@ -14,6 +14,9 @@ import {
 } from "./terrain-shape"
 import { tint } from "./daylight"
 
+// How hard it blows, 0 to 1. Only the game stirs it.
+export const gust = { value: 0 }
+
 const grassVertex = /* glsl */ `
 #include <fog_pars_vertex>
 attribute vec3 aOffset;
@@ -22,6 +25,7 @@ attribute float aAngle;
 attribute vec3 aTint;
 uniform float uTime;
 uniform float uSize;
+uniform float uGust;
 varying float vHeight;
 varying vec3 vTint;
 void main() {
@@ -37,6 +41,10 @@ void main() {
   float bend = (gust * 0.7 + flutter) * h * h;
   p.x += bend * 0.32 * uSize;
   p.z += bend * 0.12 * uSize;
+  // A strong wind off the sea lays the whole meadow over, in waves.
+  float wave = 0.6 + 0.4 * sin(uTime * 2.4 - aOffset.x * 0.35 + aOffset.z * 0.45);
+  p.xz += vec2(0.75, -0.95) * uGust * wave * h * h * uSize;
+  p.y -= uGust * wave * h * h * 0.28 * uSize;
   vHeight = h;
   vTint = aTint;
   vec4 mvPosition = viewMatrix * vec4(p + aOffset, 1.0);
@@ -146,6 +154,7 @@ export function Grass({
       ]),
     })
     material.uniforms.uTint = tint
+    material.uniforms.uGust = gust
     return material
   }, [size])
   const ref =

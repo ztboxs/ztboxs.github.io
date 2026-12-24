@@ -65,7 +65,10 @@ export function Ashi() {
     const group = root.current
     if (!group) return
     const delta = Math.min(frame, 0.1)
-    group.visible = stage.castle.dropped > 0.5
+    // From the last chapter on it is back in the castle.
+    group.visible =
+      stage.castle.dropped > 0.5 &&
+      (!reached("drive", step) || stage.sky.inside)
     const now = performance.now() / 1000
     const found = reached("called", step)
     const { post, face } = stage.ashi
@@ -78,10 +81,11 @@ export function Ashi() {
       delta
     )
     const whole = fitted(step)
-    for (const { horn, lens } of pieces.current) {
+    const sees = reached("seen", step)
+    pieces.current.forEach(({ horn, lens }, i) => {
       horn.visible = whole
-      lens.visible = false
-    }
+      lens.visible = sees && i === 0
+    })
     grille.current.visible = whole
 
     // Lying in the scrap until someone picks it up.

@@ -1,7 +1,15 @@
 // 游戏《绕圈的城堡》里的全部文字。故事是虚构的；手账右页的真实经历直接取自
 // site.ts，不在这里另写。改了字以后要跑一次 npm run fonts。
 
-export type Speaker = "aunt" | "ashi" | "me"
+import {
+  finalEnding,
+  goneEnding,
+  laterNotes,
+  roundEnding,
+  seenEnding,
+} from "./story-later"
+
+export type Speaker = "aunt" | "ashi" | "me" | "fan" | "box" | "lan" | "host"
 // 没有说话人的是旁白。
 export type Line = { who?: Speaker; text: string }
 
@@ -9,6 +17,10 @@ export const speakers: Record<Speaker, string> = {
   aunt: "秋姨",
   ashi: "阿拾",
   me: "你",
+  fan: "老帆",
+  box: "话匣子",
+  lan: "阿蓝",
+  host: "班主",
 }
 
 const tell = (...lines: string[]): Line[] => lines.map((text) => ({ text }))
@@ -29,6 +41,31 @@ export const steps = [
   "second",
   "third",
   "done",
+  // 第二章 看见。
+  "fog",
+  "gears",
+  "sight",
+  "seen",
+  // 第三章 风里的标签。
+  "wind",
+  "tags",
+  "words",
+  "kite",
+  "boats",
+  "show",
+  "lamp",
+  "gone",
+  // 第四章 山顶。
+  "climb",
+  "stars",
+  "ground",
+  "round",
+  // 第五章 点火。
+  "offers",
+  "strip",
+  "fire",
+  "drive",
+  "free",
 ] as const
 export type Step = (typeof steps)[number]
 
@@ -40,7 +77,35 @@ export const goals: Record<Step, string> = {
   cook: "回灶台边，替秋姨煎一条鱼",
   second: "去问问秋姨用得怎么样",
   third: "再去看看秋姨",
-  done: "第一章完，随便走走",
+  done: "接着走：第二章 看见",
+  fog: "雾里有人说话，跟着声音找",
+  gears: "栈桥尽头，去修老帆的话匣子",
+  sight: "回栈桥尽头，陪老帆看灯",
+  seen: "接着走：第三章 风里的标签",
+  wind: "去原野，找晾布的院子",
+  tags: "去追风里的纸片",
+  words: "把纸片钉到阿蓝的木板上",
+  kite: "找阿蓝，放一只风筝",
+  boats: "问问阿蓝，来了几条船",
+  show: "去原野上的白布那儿",
+  lamp: "戏台上还有一盏灯亮着",
+  gone: "接着走：第四章 山顶",
+  climb: "带阿拾上山，去找望远镜",
+  stars: "用望远镜看星星",
+  ground: "把望远镜转向地面",
+  round: "接着走：第五章 点火",
+  offers: "看看大家带了什么来",
+  strip: "回城堡跟前，拆掉三样东西",
+  fire: "爬进城堡，生火",
+  drive: "开着城堡，往西南边下海",
+  free: "随便走走",
+}
+// 一章讲完停一停，下一章从这里开始。
+export const chapterEnds: Partial<Record<Step, Step>> = {
+  done: "fog",
+  seen: "wind",
+  gone: "climb",
+  round: "offers",
 }
 
 export const prompts = {
@@ -59,7 +124,7 @@ export const controls =
 
 export const arrive = tell(
   "你划了一夜的船，天亮时靠了岸。",
-  "你是修理匠，刚出师。口袋里有一封信，没有署名，只有一句：「城堡坏了，请来。」"
+  "你是修理匠，刚出师。口袋里有一封信，没有署名，字歪歪扭扭的，像用脚写的：「城堡坏了，请来。」"
 )
 
 export const stopped = tell(
@@ -338,10 +403,19 @@ export const thirdHello: Line[] = [
   ashi("那别的呢？"),
   me("留着。总有人用得上。"),
 ]
-export const ending = {
-  title: "第一章 听见，完",
-  text: "阿拾听见了海，也听见码头外有人在自言自语。第二章还没造好。",
-  walk: "在岛上走走",
+export const endings: Partial<Record<Step, { title: string; text: string }>> = {
+  done: {
+    title: "第一章 听见，完",
+    text: "阿拾听见了海，也听见码头外有人在自言自语。",
+  },
+  seen: seenEnding,
+  gone: goneEnding,
+  round: roundEnding,
+  free: finalEnding,
+}
+export const endWords = {
+  next: "接着走",
+  walk: "先在岛上走走",
   book: "翻开手账",
 }
 export const auntEarly: Line[] = [
@@ -357,7 +431,6 @@ export const book = {
   open: "手账",
   left: "游戏里",
   right: "艾伦真实做过的",
-  empty: "这一页还空着。这一章还没造好。",
   later: "这一页还空着。走到那里再写。",
   close: "合上手账",
   again: "从头再玩",
@@ -368,8 +441,8 @@ export type Chapter = {
   name: string
   // 右页放哪一段真实经历。
   real: "about" | "nomacook" | "companion" | "growth" | "road" | "contact"
-  // 走到哪一步，左页就多哪一条。不写的是还没造的章节。
-  notes?: Partial<Record<Step, string>>
+  // 走到哪一步，左页就多哪一条。
+  notes: Partial<Record<Step, string>>
 }
 export const chapters: Chapter[] = [
   {
@@ -395,8 +468,23 @@ export const chapters: Chapter[] = [
       done: "她给钟钉了个架子。东西做得全，不等于人家用得上。",
     },
   },
-  { id: "see", name: "第二章 看见", real: "companion" },
-  { id: "wind", name: "第三章 风里的标签", real: "growth" },
-  { id: "hill", name: "第四章 山顶", real: "road" },
-  { id: "fire", name: "第五章 点火", real: "contact" },
+  {
+    id: "see",
+    name: "第二章 看见",
+    real: "companion",
+    notes: laterNotes.see,
+  },
+  {
+    id: "wind",
+    name: "第三章 风里的标签",
+    real: "growth",
+    notes: laterNotes.wind,
+  },
+  { id: "hill", name: "第四章 山顶", real: "road", notes: laterNotes.hill },
+  {
+    id: "fire",
+    name: "第五章 点火",
+    real: "contact",
+    notes: laterNotes.fire,
+  },
 ]

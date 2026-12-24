@@ -4,8 +4,12 @@ import { useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js"
 
+import { terrainHeight } from "@/components/world/terrain-shape"
+
 import { lit } from "./apprentice"
-import { atStall, stall } from "./places"
+import { between, useGameStore } from "@/stores/game-store"
+
+import { atStall, gifts, stall, waiting } from "./places"
 import { stage } from "./stage"
 
 // 秋姨, from the same free packs as the apprentice (aunt.mjs), with a long
@@ -16,7 +20,7 @@ const SCALE = 0.6
 
 const { damp } = THREE.MathUtils
 
-const cloth = (color: string) =>
+export const cloth = (color: string) =>
   lit(
     new THREE.MeshStandardMaterial({
       color,
@@ -28,8 +32,21 @@ const wool = cloth("#4f6168")
 const linen = cloth("#e4d8bd")
 const madder = cloth("#a5452f")
 
+// Beside something, on the ground: so far to its side and to its front.
+export function standBy(
+  at: THREE.Vector3,
+  yaw: number,
+  side: number,
+  front: number
+) {
+  const spot = new THREE.Vector3(side, 0, front)
+    .applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
+    .add(at)
+  return spot.setY(terrainHeight(spot.x, spot.z))
+}
+
 // Cloth hanging in folds from the waist. `arc` leaves part of it open.
-function folds(
+export function folds(
   waist: number,
   hem: number,
   length: number,
@@ -75,6 +92,15 @@ const kerchief = new THREE.SphereGeometry(
 
 const HEAD = "Head"
 
+// Behind her stove, beside what she has brought to the castle, or on the
+// beach, waving it off.
+const atWork = { position: atStall(-0.1, 0, -0.6), yaw: stall.yaw }
+const byGift = {
+  position: standBy(gifts.aunt.position, gifts.aunt.yaw, 0.95, 0.35),
+  yaw: gifts.aunt.yaw,
+}
+const onBeach = { position: waiting.aunt, yaw: -2.4 }
+
 export function Aunt() {
   const { scene, animations } = useGLTF(MODEL_URL, false, true)
   const { model, mixer, actions, bones } = useMemo(() => {
@@ -111,6 +137,13 @@ export function Aunt() {
 
   const pose = useRef({ busy: 0, turn: 0, bend: 0, yaw: 0 })
   const root = useRef<THREE.Group>(null)
+  const step = useGameStore((state) => state.step)
+  const spot =
+    step === "drive"
+      ? onBeach
+      : between("offers", "drive", step)
+        ? byGift
+        : atWork
   useFrame((_, frame) => {
     const delta = Math.min(frame, 0.1)
     const now = performance.now() / 1000
@@ -133,19 +166,20 @@ export function Aunt() {
     if (cooking && !p.turn) bones.chest.rotateY(Math.sin(now * 3.4) * 0.05)
     // Otherwise she faces whoever has come.
     if (root.current) {
-      const { at } = stage.hero
+      const at = stage.castle.pose?.at ?? stage.hero.at
       const { x, z } = root.current.position
-      const near = Math.hypot(at.x - x, at.z - z) < 4
-      const to = Math.atan2(at.x - x, at.z - z) - stall.yaw
+      const far = Math.hypot(at.x - x, at.z - z)
+      const near = far < (stage.castle.pose ? 40 : 4)
+      const to = Math.atan2(at.x - x, at.z - z) - spot.yaw
       const off = Math.atan2(Math.sin(to), Math.cos(to))
       const wish = near && !cooking ? THREE.MathUtils.clamp(off, -0.9, 0.9) : 0
       p.yaw = damp(p.yaw, wish, 4, delta)
-      root.current.rotation.y = stall.yaw + p.yaw
+      root.current.rotation.y = spot.yaw + p.yaw
     }
   })
 
   return (
-    <group ref={root} position={atStall(-0.1, 0, -0.6)} scale={SCALE}>
+    <group ref={root} position={spot.position} scale={SCALE}>
       <primitive object={model} />
       {createPortal(
         <group>

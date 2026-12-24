@@ -4,7 +4,9 @@ import { type ReactNode, useEffect, useRef } from "react"
 import {
   bagWords,
   cooking as cookingWords,
-  ending,
+  chapterEnds,
+  endings,
+  endWords,
   goals,
   type Line,
   parts,
@@ -15,6 +17,7 @@ import {
   tuning as tuningWords,
   watching as watchingWords,
 } from "@/content/story"
+import { drive, finalEnding, sit } from "@/content/story-later"
 import { BAG_SIZE, game, useGameStore } from "@/stores/game-store"
 
 import {
@@ -26,7 +29,11 @@ import {
   tryTuning,
   turnFish,
 } from "./chapters"
+import { bigButton, Key, quietButton } from "./buttons"
+import { goOn } from "./later"
 import { plaque } from "./plaque"
+import { Eyepiece, PlayArea } from "./plays"
+import { press } from "./scenes"
 import { advance, choose } from "./script"
 import { stage } from "./stage"
 
@@ -36,7 +43,9 @@ export function Words() {
   useKeys()
   return (
     <div data-tone="room" className="pointer-events-none absolute inset-0 z-20">
+      <Eyepiece />
       <Goal />
+      <Murmur />
       <Scene />
       <Prompt />
       <Bag />
@@ -44,15 +53,6 @@ export function Words() {
       <Curtain />
     </div>
   )
-}
-
-const bigButton =
-  "pointer-events-auto cursor-pointer rounded-[3px] bg-strong px-5 text-[17px] leading-11 font-semibold text-on-strong transition-[filter] hover:brightness-110"
-const quietButton =
-  "pointer-events-auto cursor-pointer text-[17px] leading-11 font-semibold text-ink transition-colors hover:text-strong"
-
-function Key({ children }: { children: string }) {
-  return <kbd className="mr-[0.6em] font-sans opacity-75">{children}</kbd>
 }
 
 const lean = (on: boolean) => {
@@ -67,7 +67,13 @@ function useKeys() {
       const { code } = event
       if (code === "Tab") {
         event.preventDefault()
-        if (!now.cooking && !now.watching && !now.curtain && !event.repeat)
+        if (
+          !now.cooking &&
+          !now.watching &&
+          !now.curtain &&
+          !now.play &&
+          !event.repeat
+        )
           game.set({ book: true })
         return
       }
@@ -89,14 +95,18 @@ function useKeys() {
         else if (/^Digit[1-9]$/.test(code)) choose(Number(code[5]) - 1)
         return
       }
-      if (event.repeat) return
+      if (event.repeat || now.driving) return
+      if (now.sitting) return press()
       if (code === "KeyQ") return lookThere()
       const go = code === "KeyE" || code === "Space" || code === "Enter"
       if (!go) return
       // Enter and space already press whichever button has the focus.
       if (code !== "KeyE" && event.target instanceof HTMLButtonElement) return
       event.preventDefault()
-      if (now.watching) notice()
+      if (now.play) {
+        // The words and the stars want a proper answer, not just a press.
+        if (now.play.kind !== "words" && now.play.kind !== "stars") press()
+      } else if (now.watching) notice()
       else if (now.cooking) turnFish()
       else if (now.tuning) return
       else if (line) advance()
@@ -122,7 +132,17 @@ function useKeys() {
 // What to do now. Pressing it turns the view that way.
 function Goal() {
   const step = useGameStore((state) => state.step)
+  const goal = useGameStore((state) => state.goal)
+  const driving = useGameStore((state) => state.driving)
   const hidden = useGameStore((state) => state.busy || state.ended)
+  if (driving)
+    return (
+      <p
+        className={`${plaque} pointer-events-none! absolute top-5 left-1/2 -translate-x-1/2 text-[15px] whitespace-nowrap max-lg:top-18`}
+      >
+        {goal}
+      </p>
+    )
   if (hidden) return null
   return (
     <button
@@ -131,7 +151,7 @@ function Goal() {
       title={prompts.goal}
       className={`${plaque} absolute top-5 left-1/2 -translate-x-1/2 text-[15px] whitespace-nowrap max-lg:top-18`}
     >
-      {goals[step]}
+      {goal ?? goals[step]}
       <span className="ml-[1em] text-soft">
         <Key>Q</Key>
         {prompts.goal}
@@ -158,6 +178,41 @@ function Prompt() {
         {near.label}
       </button>
     </div>
+  )
+}
+
+// What is said in passing, and what the hands should do on the drive.
+function Murmur() {
+  const said = useGameStore((state) => state.murmur)
+  const driving = useGameStore((state) => state.driving)
+  const sitting = useGameStore((state) => state.sitting)
+  // Not over the words of a scene.
+  const talking = useGameStore((state) => Boolean(state.line || state.options))
+  const line = talking
+    ? null
+    : (said ??
+      (driving ? { text: drive.hint } : sitting ? { text: sit.up } : null))
+  return (
+    <AnimatePresence mode="wait">
+      {line && (
+        <motion.p
+          key={line.text}
+          aria-live="polite"
+          className="absolute inset-x-0 bottom-8 mx-auto w-fit max-w-[min(90vw,34em)] rounded-[3px] bg-ground px-5 py-2 text-center text-[17px] leading-7"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+        >
+          {"who" in line && line.who && (
+            <span className="mr-[0.8em] font-display text-strong">
+              {speakers[line.who]}
+            </span>
+          )}
+          {line.text}
+        </motion.p>
+      )}
+    </AnimatePresence>
   )
 }
 
@@ -204,7 +259,9 @@ function Scene() {
   const watching = useGameStore((state) => state.watching)
   const cooking = useGameStore((state) => state.cooking)
   const tuning = useGameStore((state) => state.tuning)
-  const shown = line || options || cooking || tuning
+  const play = useGameStore((state) => state.play)
+  const playing = play && play.kind !== "stars" ? play : null
+  const shown = line || options || cooking || tuning || playing
   return (
     <AnimatePresence>
       {shown && (
@@ -217,8 +274,9 @@ function Scene() {
             <>
               {line && <Said line={line} />}
               {watching && <Watching {...watching} />}
+              {playing && <PlayArea play={playing} />}
               {options && <Options options={options} />}
-              {line && !options && !watching && (
+              {line && !options && !watching && !playing && (
                 <button
                   type="button"
                   onClick={advance}
@@ -388,34 +446,67 @@ function Bag() {
 }
 
 function Ending() {
+  const step = useGameStore((state) => state.step)
   const ended = useGameStore((state) => state.ended && !state.busy)
+  const last = useGameStore((state) => state.ended && state.step === "free")
+  const ending = endings[step]
   return (
     <AnimatePresence>
-      {ended && (
-        <Foot key="ending">
+      {(ended || last) && ending && (
+        <Foot key={step}>
           <h2 className="font-display text-[clamp(30px,3.6vw,52px)] leading-[1.3]">
             {ending.title}
           </h2>
           <p className="mt-2 text-soft">{ending.text}</p>
-          <div className="mt-4 flex items-center gap-8">
+          {last && <Aboard />}
+          <div className="mt-4 flex flex-wrap items-center gap-x-8 gap-y-2">
+            {chapterEnds[step] && (
+              <button type="button" className={bigButton} onClick={goOn}>
+                {endWords.next}
+              </button>
+            )}
             <button
               type="button"
-              className={bigButton}
-              onClick={() => game.set({ ended: false, book: true })}
+              className={last ? bigButton : quietButton}
+              onClick={() =>
+                game.set({
+                  ended: false,
+                  book: true,
+                  bookAt: last ? "fire" : null,
+                })
+              }
             >
-              {ending.book}
+              {last ? finalEnding.contact : endWords.book}
             </button>
             <button
               type="button"
               className={quietButton}
               onClick={() => game.set({ ended: false })}
             >
-              {ending.walk}
+              {last ? finalEnding.walk : endWords.walk}
             </button>
           </div>
         </Foot>
       )}
     </AnimatePresence>
+  )
+}
+
+// Who came along, who stayed, and how much of the log was found.
+function Aboard() {
+  const aboard = useGameStore((state) => state.aboard)
+  const pages = useGameStore((state) => state.pages.length)
+  const names = (who: readonly ("aunt" | "fan" | "lan")[]) =>
+    who.map((id) => speakers[id])
+  const stayed = (["aunt", "fan", "lan"] as const).filter(
+    (id) => id === "aunt" || !aboard.includes(id)
+  )
+  return (
+    <p className="mt-1 text-[0.86em] text-soft">
+      {finalEnding.aboard(names(aboard))}
+      {finalEnding.left(names(stayed))}
+      {finalEnding.pages(pages)}
+    </p>
   )
 }
 
@@ -431,10 +522,14 @@ function Curtain() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.7 }}
         >
-          <p className="font-display text-[clamp(38px,5vw,72px)] leading-[1.2]">
-            {curtain.title}
-          </p>
-          <p className="text-soft">{curtain.text}</p>
+          {curtain.title && (
+            <>
+              <p className="font-display text-[clamp(38px,5vw,72px)] leading-[1.2]">
+                {curtain.title}
+              </p>
+              <p className="text-soft">{curtain.text}</p>
+            </>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

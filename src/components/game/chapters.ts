@@ -2,9 +2,13 @@ import { useProgress } from "@react-three/drei"
 import * as THREE from "three"
 
 import * as story from "@/content/story"
-import { BAG_SIZE, game, lacking } from "@/stores/game-store"
+import { again, freeLines } from "@/content/story-later"
+import { BAG_SIZE, between, game, lacking, reached } from "@/stores/game-store"
 
+import { asides } from "./asides"
+import { aimed, laterOffers, type Offer, resume } from "./later"
 import { ashiFound, atStall, castleSpot, partSpots } from "./places"
+import { high, justEnded, release, scene } from "./scenes"
 import {
   advance,
   ask,
@@ -15,13 +19,11 @@ import {
   until,
   wait,
 } from "./script"
+import { play, startSound } from "./sound"
 import { resetStage, stage } from "./stage"
 
 // What happens, in order. Every step can be picked up again from its start,
 // so that is all a saved game has to remember.
-
-const high = (point: THREE.Vector3, by: number) =>
-  point.clone().add(new THREE.Vector3(0, by, 0))
 
 const counter = atStall(-0.1, 0.85, 0)
 const guest = atStall(-0.75, 0.55, 0.95)
@@ -58,33 +60,6 @@ function toStall() {
   stage.ashi.post = besideGuest
   stage.ashi.face = counter
   stage.camera.shot = talkShot
-}
-
-function release() {
-  stage.hero.walkTo = null
-  stage.hero.face = null
-  stage.hero.act = null
-  stage.hero.hidden = false
-  stage.ashi.post = null
-  stage.ashi.face = null
-  stage.ashi.steady = false
-  stage.camera.shot = null
-  stage.camera.gaze = null
-  stage.aunt.act = "idle"
-  stage.pan.fish = false
-  stage.pan.heat = 0
-  stage.pan.lean = false
-}
-
-// One scene at a time; walking stops while it runs.
-let ended = 0
-async function scene(play: () => Promise<void>) {
-  if (game.get().busy) return
-  game.set({ busy: true, near: null })
-  await play()
-  release()
-  game.set({ busy: false, line: null, options: null })
-  ended = performance.now()
 }
 
 // --- 序章. --------------------------------------------------------------------
@@ -250,6 +225,7 @@ const pick = (id: story.PartId) =>
     if (bag.length >= BAG_SIZE) return tell([{ text: story.bagFull }])
     stage.hero.act = "fix"
     await wait(1)
+    play("pick", 0.6)
     game.set({ bag: [...bag, id] })
     stage.hero.act = null
     await tell([{ text: story.parts[id].found }])
@@ -275,19 +251,20 @@ const parts = () =>
     stage.hero.act = "fix"
     await tell(story.fitting.slice(0, 1))
     game.set({ step: "cook", bag: [] })
+    play("fit", 0.7)
     flash(3)
     await tell(story.fitting.slice(1, 2))
     stage.hero.act = null
     stage.hero.face = counter
     await tell(story.fitting.slice(2))
-    await cookFish()
+    await firstFish()
   })
 
 const cook = () =>
   scene(async () => {
     toStall()
     await tell(story.fitting.slice(-1))
-    await cookFish()
+    await firstFish()
   })
 
 // One side takes this long to turn golden.
@@ -297,7 +274,8 @@ const BURNT = 1.27
 let wantsTurn = false
 export const turnFish = () => void (wantsTurn = true)
 
-async function cookFish() {
+type Says = { at: number; text?: string; note?: string }[][]
+async function cookFish(says: Says = story.cooking.says) {
   stage.camera.shot = cookShot
   stage.hero.hidden = true
   stage.ashi.post = ashiOnStove
@@ -317,7 +295,7 @@ async function cookFish() {
       }
       calls = picked === 0
     }
-    if (await fry(calls)) break
+    if (await fry(calls, says)) break
     await tell(story.cooking.burnt)
   }
   game.set({ cooking: null })
@@ -327,6 +305,10 @@ async function cookFish() {
   toStall()
   stage.pan.fish = false
   await wait(0.6)
+}
+
+async function firstFish() {
+  await cookFish()
   await tell(story.cooked)
   await curtain(story.nextDay.title, story.nextDay.text, () => {
     release()
@@ -337,7 +319,7 @@ async function cookFish() {
 }
 
 // True when both sides came out golden, false when one burned.
-async function fry(calls: boolean) {
+async function fry(calls: boolean, says: Says) {
   const { pan } = stage
   Object.assign(pan, { done: [0, 0], side: 0, fish: true, heat: 1, turned: 9 })
   for (let side = 0; side < 2; side++) {
@@ -345,7 +327,7 @@ async function fry(calls: boolean) {
     wantsTurn = false
     const script = calls
       ? [{ at: 0.95, text: story.cooking.now }]
-      : [...story.cooking.says[side]]
+      : [...says[side]]
     game.set({ cooking: { side, said: null, now: false } })
     let last = performance.now()
     let burnt = false
@@ -440,76 +422,108 @@ const third = () =>
     game.set({ step: "done", ended: true })
   })
 
-const talk = (lines: story.Line[]) => () =>
+const chat = (lines: story.Line[]) => () =>
   scene(async () => {
     toStall()
     stage.ashi.post = null
     await tell(lines)
   })
-const done = talk(story.idle)
-const early = talk(story.auntEarly)
+const early = chat(story.auntEarly)
+
+// She'll have another fish made, now that 阿拾 can see.
+const more = () =>
+  scene(async () => {
+    toStall()
+    const { ask: question, yes, no, says, good } = again
+    if (await ask([yes, no], question)) return
+    await cookFish(says)
+    toStall()
+    await tell(good)
+  })
+
+function auntScene() {
+  const { step } = game.get()
+  if (step === "called") return called()
+  if (step === "parts") return parts()
+  if (step === "cook") return cook()
+  if (step === "second") return second()
+  if (step === "third") return third()
+  if (step === "free") return chat(freeLines.aunt)()
+  if (reached("seen", step)) return more()
+  return (reached("done", step) ? chat(story.idle) : early)()
+}
 
 // Turns the visitor's own view towards whatever comes next.
 let turning = 0
 export function lookThere() {
   if (game.get().busy) return
   const { step, bag } = game.get()
+  if (story.chapterEnds[step]) return game.set({ ended: true })
   const next = lacking(bag)[0]
   stage.camera.gaze =
     step === "arrive" || step === "pile"
       ? high(castleSpot, step === "pile" ? 1 : 5)
       : step === "parts" && next
         ? high(castleSpot, 1)
-        : counter
+        : (aimed(step) ?? counter)
   clearTimeout(turning)
   turning = window.setTimeout(() => {
     if (!game.get().busy) stage.camera.gaze = null
   }, 1600)
 }
 
-// What is within reach, for a given place in the story.
-export function reachable(at: THREE.Vector3) {
+// Everything that can be reached for at this point of the story.
+function* offered(): Generator<Offer> {
   const { step, bag } = game.get()
-  const near = (spot: THREE.Vector3, radius: number) =>
-    Math.hypot(at.x - spot.x, at.z - spot.z) < radius &&
-    Math.abs(at.y - spot.y) < 2
-  if (step === "pile" && near(ashiFound, 1.5))
-    return { id: "ashi", label: story.prompts.ashi }
-  if (step === "parts") {
-    let best = 1.25
-    let found: story.PartId | null = null
-    for (const id of Object.keys(partSpots) as story.PartId[]) {
-      const { x, z } = partSpots[id].position
-      const far = Math.hypot(at.x - x, at.z - z)
-      if (!bag.includes(id) && far < best) [best, found] = [far, id]
+  if (step === "pile")
+    yield {
+      id: "ashi",
+      label: story.prompts.ashi,
+      at: ashiFound,
+      radius: 1.5,
+      act: pile,
     }
-    if (found)
-      return { id: found, label: story.prompts.part(story.parts[found].name) }
+  if (step === "parts")
+    for (const id of Object.keys(partSpots) as story.PartId[])
+      if (!bag.includes(id))
+        yield {
+          id,
+          label: story.prompts.part(story.parts[id].name),
+          at: partSpots[id].position,
+          radius: 1.25,
+          act: () => pick(id),
+        }
+  if (!between("offers", "free", step))
+    yield {
+      id: "aunt",
+      label: story.prompts.aunt,
+      at: counter,
+      radius: 2.2,
+      act: auntScene,
+    }
+  yield* laterOffers(step)
+  yield* asides(step)
+}
+
+// The nearest of them, measured against how near one has to be.
+export function reachable(at: THREE.Vector3): Offer | null {
+  let best: Offer | null = null
+  let least = 1
+  for (const offer of offered()) {
+    if (Math.abs(at.y - offer.at.y) > 2) continue
+    const far = Math.hypot(at.x - offer.at.x, at.z - offer.at.z) / offer.radius
+    // What is only there for the curious gives way to the story.
+    const share = offer.aside ? 0.5 + far / 2 : far * 0.5
+    if (far < 1 && share < least) [best, least] = [offer, share]
   }
-  if (near(counter, 2.2)) return { id: "aunt", label: story.prompts.aunt }
-  return null
+  return best
 }
 
 // --- What E does. ---------------------------------------------------------------
 
 export function act(id: string) {
-  // Whoever is still pressing E to read on shouldn't start all over again.
-  if (game.get().busy || performance.now() - ended < 600) return
-  if (id === "ashi") return void pile()
-  if (id in partSpots) return void pick(id as story.PartId)
-  if (id !== "aunt") return
-  const step = game.get().step
-  const scenes = {
-    arrive: early,
-    pile: early,
-    called,
-    parts,
-    cook,
-    second,
-    third,
-    done,
-  }
-  void scenes[step]()
+  if (game.get().busy || justEnded()) return
+  for (const offer of offered()) if (offer.id === id) return void offer.act()
 }
 
 // Picks the story up where it was left; the way out drops it.
@@ -517,14 +531,17 @@ export function begin() {
   const { step } = game.get()
   game.hush()
   endRun()
-  resetStage(step !== "arrive")
+  resetStage(step !== "arrive", step)
   if (step === "arrive") void arrive()
   else stage.ready = true
   if (step === "second") {
     stage.ashi.post = ashiOnStove
     stage.ashi.face = guest
   }
+  resume(step)
+  const quiet = startSound()
   return () => {
+    quiet()
     endRun()
     game.hush()
   }

@@ -1,6 +1,6 @@
 import { RoundedBox, useGLTF } from "@react-three/drei"
 import { createPortal, useFrame } from "@react-three/fiber"
-import { type RefObject, useEffect, useMemo } from "react"
+import { type RefObject, useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js"
 
@@ -104,7 +104,7 @@ function Pack() {
 
 export function Apprentice({ speed }: { speed: RefObject<number> }) {
   const { scene, animations } = useGLTF(MODEL_URL, false, true)
-  const { model, mixer, actions, fix, back } = useMemo(() => {
+  const { model, mixer, actions, fix, sit, back } = useMemo(() => {
     const model = clone(scene)
     model.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return
@@ -122,11 +122,15 @@ export function Apprentice({ speed }: { speed: RefObject<number> }) {
     const fix = mixer
       .clipAction(animations.find((clip) => clip.name === "fix")!)
       .setEffectiveWeight(0)
+    const sit = mixer
+      .clipAction(animations.find((clip) => clip.name === "sit")!)
+      .setEffectiveWeight(0)
     return {
       model,
       mixer,
       actions,
       fix,
+      sit,
       back: model.getObjectByName("spine_03")!,
     }
   }, [scene, animations])
@@ -134,8 +138,11 @@ export function Apprentice({ speed }: { speed: RefObject<number> }) {
   useEffect(() => {
     actions.forEach((action) => action.play())
     fix.play()
+    sit.play()
     return () => void mixer.stopAllAction()
-  }, [actions, fix, mixer])
+  }, [actions, fix, sit, mixer])
+  const root = useRef<THREE.Group>(null)
+  const grounded = useRef(0)
 
   useFrame((_, delta) => {
     const now = speed.current
@@ -147,6 +154,24 @@ export function Apprentice({ speed }: { speed: RefObject<number> }) {
       delta
     )
     fix.setEffectiveWeight(kneel)
+    const { act } = stage.hero
+    const down = act === "sit" || act === "rest"
+    const seated = THREE.MathUtils.damp(
+      sit.getEffectiveWeight(),
+      down && now < 0.3 ? 1 : 0,
+      6,
+      delta
+    )
+    sit.setEffectiveWeight(seated)
+    // On a bench, back onto it; without one, right down on the ground.
+    if (root.current) {
+      if (down) grounded.current = act === "rest" ? 1 : 0
+      root.current.position.set(
+        0,
+        -0.27 * grounded.current * seated,
+        -0.42 * (1 - grounded.current) * seated
+      )
+    }
     const above = GAITS.findIndex((gait) => gait.at > now)
     const high = above < 0 ? GAITS.length - 1 : Math.max(1, above)
     const low = high - 1
@@ -157,7 +182,8 @@ export function Apprentice({ speed }: { speed: RefObject<number> }) {
     )
     actions.forEach((action, i) => {
       const target =
-        (i === high ? share : i === low ? 1 - share : 0) * (1 - kneel)
+        (i === high ? share : i === low ? 1 - share : 0) *
+        (1 - Math.max(kneel, seated))
       const weight = THREE.MathUtils.damp(
         action.getEffectiveWeight(),
         target,
@@ -180,7 +206,7 @@ export function Apprentice({ speed }: { speed: RefObject<number> }) {
   })
 
   return (
-    <group scale={SCALE}>
+    <group ref={root} scale={SCALE}>
       <primitive object={model} />
       {createPortal(<Pack />, back)}
     </group>

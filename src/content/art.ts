@@ -13,7 +13,8 @@ export const credits = [
   "岛上城堡的 3D 模型来自 cadnav.com，本站做了减面、重做材质和动画，部分贴图来自 Poly Haven。",
   "岛上的树和灌木来自 Quaternius 的 Stylized Nature MegaKit（CC0）。",
   "游戏里的人物、服装和动作来自 Quaternius 的 Universal Base Characters、Modular Character Outfits 和 Universal Animation Library（CC0），本站做了拼接和改形。",
-  "游戏里的阿拾、灶台和零件由本站建模，贴图来自 Poly Haven（CC0）。",
+  "游戏里的阿拾、灶台、零件和各章的道具由本站建模，贴图来自 Poly Haven（CC0）。",
+  "游戏里的声音一部分由本站合成，一部分来自 OpenGameArt 上的 50 RPG sound effects（Kenney）、Beach Ocean Waves（jasinski）和 Solo Seagull Sound Effects（CC0）。",
   "本站与吉卜力工作室没有任何关联。",
 ]
 
