@@ -21,21 +21,22 @@ attribute float aScale;
 attribute float aAngle;
 attribute vec3 aTint;
 uniform float uTime;
+uniform float uSize;
 varying float vHeight;
 varying vec3 vTint;
 void main() {
   vec3 p = position;
   float h = p.y;
   p.x *= 1.0 - h * 0.9;
-  p *= aScale;
+  p *= aScale * uSize;
   float c = cos(aAngle);
   float s = sin(aAngle);
   p.xz = mat2(c, -s, s, c) * p.xz;
   float gust = sin(uTime * 1.3 + aOffset.x * 0.22 + aOffset.z * 0.17);
   float flutter = sin(uTime * 3.1 + aOffset.x * 1.7 + aOffset.z * 1.3) * 0.3;
   float bend = (gust * 0.7 + flutter) * h * h;
-  p.x += bend * 0.32;
-  p.z += bend * 0.12;
+  p.x += bend * 0.32 * uSize;
+  p.z += bend * 0.12 * uSize;
   vHeight = h;
   vTint = aTint;
   vec4 mvPosition = viewMatrix * vec4(p + aOffset, 1.0);
@@ -58,7 +59,15 @@ void main() {
 }
 `
 
-export function Grass({ count = 26000 }: { count?: number }) {
+// `size` shrinks the blades: from the air they need to be big to be seen, but
+// someone walking the island would be lost in them.
+export function Grass({
+  count = 26000,
+  size = 1,
+}: {
+  count?: number
+  size?: number
+}) {
   const geometry = useMemo(() => {
     const blade = new THREE.PlaneGeometry(0.11, 1, 1, 3)
     blade.translate(0, 0.5, 0)
@@ -126,12 +135,12 @@ export function Grass({ count = 26000 }: { count?: number }) {
       fog: true,
       uniforms: THREE.UniformsUtils.merge([
         THREE.UniformsLib.fog,
-        { uTime: { value: 0 } },
+        { uTime: { value: 0 }, uSize: { value: size } },
       ]),
     })
     material.uniforms.uTint = tint
     return material
-  }, [])
+  }, [size])
   const ref =
     useRef<THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>>(null)
   useFrame((state) => {

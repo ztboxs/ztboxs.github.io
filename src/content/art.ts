@@ -12,6 +12,7 @@ export const credits = [
   "岛上的四色门转盘是致敬这部电影的 AI 同人绘制，并非官方作品。",
   "岛上城堡的 3D 模型来自 cadnav.com，本站做了减面、重做材质和动画，部分贴图来自 Poly Haven。",
   "岛上的树和灌木来自 Quaternius 的 Stylized Nature MegaKit（CC0）。",
+  "游戏里的人物、服装和动作来自 Quaternius 的 Universal Base Characters、Modular Character Outfits 和 Universal Animation Library（CC0），本站做了拼接和改形。",
   "本站与吉卜力工作室没有任何关联。",
 ]
 

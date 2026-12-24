@@ -111,7 +111,7 @@ export function terrainHeight(x: number, z: number) {
   // Keep the meadow gentle and the castle's walk fairly level.
   const meadow = bump(x, z, places.meadow.x, places.meadow.z, 8)
   h = THREE.MathUtils.lerp(h, 1.4 + rolling * 0.15, meadow * 0.85)
-  const centre = 1 - smoothstep(Math.hypot(x, z), CASTLE_LOOP_RADIUS + 3, 13)
+  const centre = 1 - smoothstep(Math.hypot(x, z), CASTLE_LOOP_RADIUS + 2, 17)
   h = THREE.MathUtils.lerp(h, 1.8 + rolling * 0.2, centre * 0.8)
   // A bay where the harbour's jetty runs into the water.
   h -= bump(x, z, places.harbor.x + 3, places.harbor.z - 1, 6) * 2.6

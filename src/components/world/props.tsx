@@ -33,18 +33,74 @@ const onQuay = (t: number, out: number, lift = 0) =>
     .setY(QUAY_HEIGHT + lift)
     .toArray()
 
+// A slim post with a glazed lantern: four panes in an iron frame.
 function Lamp({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
+      <Part material={paint.ironDark} position={[0, 0.14, 0]}>
+        <cylinderGeometry args={[0.09, 0.13, 0.28, 10]} />
+      </Part>
       <Part material={paint.ironDark} position={[0, 1.2, 0]}>
-        <cylinderGeometry args={[0.06, 0.09, 2.4, 6]} />
+        <cylinderGeometry args={[0.035, 0.055, 2.2, 10]} />
       </Part>
-      <Part material={paint.glow} position={[0, 2.55, 0]} outline={1.6}>
-        <boxGeometry args={[0.32, 0.4, 0.32]} />
+      <Part material={paint.ironDark} position={[0, 2.31, 0]}>
+        <cylinderGeometry args={[0.13, 0.05, 0.1, 4, 1, false, Math.PI / 4]} />
       </Part>
-      <Part material={paint.ironDark} position={[0, 2.85, 0]} outline={1.4}>
-        <coneGeometry args={[0.28, 0.25, 4]} />
+      <mesh material={paint.glow} position={[0, 2.52, 0]}>
+        <cylinderGeometry args={[0.15, 0.1, 0.3, 4, 1, false, Math.PI / 4]} />
+      </mesh>
+      {[0, 1, 2, 3].map((i) => (
+        <group key={i} rotation-y={(i * Math.PI) / 2 + Math.PI / 4}>
+          <mesh
+            material={paint.ironDark}
+            position={[0.13, 2.52, 0]}
+            rotation-z={-0.17}
+          >
+            <boxGeometry args={[0.022, 0.32, 0.022]} />
+          </mesh>
+        </group>
+      ))}
+      <Part material={paint.ironDark} position={[0, 2.74, 0]}>
+        <cylinderGeometry args={[0.05, 0.2, 0.14, 4, 1, false, Math.PI / 4]} />
       </Part>
+      <mesh material={paint.ironDark} position={[0, 2.84, 0]}>
+        <sphereGeometry args={[0.035, 10, 8]} />
+      </mesh>
+    </group>
+  )
+}
+
+const BARREL = [
+  [0, -0.35],
+  [0.23, -0.35],
+  [0.28, -0.16],
+  [0.295, 0],
+  [0.28, 0.16],
+  [0.23, 0.35],
+  [0.21, 0.35],
+  [0.21, 0.31],
+  [0, 0.31],
+].map(([x, y]) => new THREE.Vector2(x, y))
+
+function Barrel({ position }: { position: [number, number, number] }) {
+  return (
+    <group position={position}>
+      <Part material={paint.wood}>
+        <latheGeometry args={[BARREL, 20]} />
+      </Part>
+      {[-0.24, -0.1, 0.1, 0.24].map((y) => (
+        <mesh
+          key={y}
+          material={paint.ironDark}
+          position={[0, y, 0]}
+          rotation-x={Math.PI / 2}
+          castShadow
+        >
+          <torusGeometry
+            args={[Math.abs(y) > 0.2 ? 0.262 : 0.29, 0.014, 6, 24]}
+          />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -52,21 +108,18 @@ function Lamp({ position }: { position: [number, number, number] }) {
 // Lamps and barrels along the quay's edge, by how far along the street.
 const LAMPS = [0.14, 0.4, 0.66, 0.9]
 
+// Where they stand, for the game to walk round.
+export const lampPosts = LAMPS.map((t) => onQuay(t, 2))
+export const barrels = [0.29, 0.313, 0.336].map((t) => onQuay(t, 1.9, 0.35))
+
 function Harbour() {
   return (
     <>
-      {LAMPS.map((t) => (
-        <Lamp key={t} position={onQuay(t, 2)} />
+      {lampPosts.map((position, i) => (
+        <Lamp key={i} position={position} />
       ))}
-      {[0.3, 0.325, 0.312].map((t, i) => (
-        <Part
-          key={t}
-          material={paint.wood}
-          position={onQuay(t, i === 2 ? 1.15 : 1.7, 0.35)}
-          outline={1.4}
-        >
-          <cylinderGeometry args={[0.28, 0.28, 0.7, 12]} />
-        </Part>
+      {barrels.map((position, i) => (
+        <Barrel key={i} position={position} />
       ))}
     </>
   )
@@ -77,14 +130,61 @@ function Harbour() {
 
 const FLOWER_COLOURS = ["#fffaf0", "#ffe27a", "#9cc2ff", "#ffb6c9", "#ffffff"]
 
-function Flowers({ count = 1400 }: { count?: number }) {
+// One wildflower, a unit tall: a thin stem and six petals cupped round a
+// button. Each blossom's own colour multiplies the vertex colours.
+function wildflower() {
+  const spots: number[] = []
+  const colours: number[] = []
+  const add = (colour: number[], ...points: number[][]) => {
+    for (const point of points) {
+      spots.push(...point)
+      colours.push(...colour)
+    }
+  }
+  const petal = [1, 1, 1]
+  const fold = [0.84, 0.84, 0.86]
+  for (let i = 0; i < 6; i++) {
+    const at = (turn: number, r: number, y: number) => {
+      const a = ((i + turn) / 6) * Math.PI * 2
+      return [Math.cos(a) * r, 1 + y, Math.sin(a) * r]
+    }
+    const root = [0, 0.98, 0]
+    const left = at(-0.42, 0.15, 0.03)
+    const right = at(0.42, 0.15, 0.03)
+    const tip = at(0, 0.26, 0.055)
+    const vein = at(0, 0.14, 0.012)
+    add(petal, root, left, vein, vein, left, tip)
+    add(fold, root, vein, right, vein, tip, right)
+    // The button in the middle.
+    const button = [1, 0.72, 0.22]
+    add(button, [0, 1.075, 0], at(0.5, 0.062, 0.03), at(-0.5, 0.062, 0.03))
+    if (i % 2) continue
+    const stem = [0.3, 0.5, 0.2]
+    const l = at(0, 0.014, 0)
+    const r = at(2, 0.014, 0)
+    const foot = (p: number[]) => [p[0], 0, p[2]]
+    add(stem, l, r, foot(l), r, foot(r), foot(l))
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(spots, 3))
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3))
+  geometry.computeVertexNormals()
+  return geometry
+}
+
+function Flowers({ count = 1400, size }: { count?: number; size: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
-  const material = useMemo(() => paintedToon({ brush: 0.05 }), [])
+  const geometry = useMemo(() => wildflower(), [])
+  const material = useMemo(() => {
+    const material = paintedToon({ vertexColors: true, brush: 0.05 })
+    material.side = THREE.DoubleSide
+    return material
+  }, [])
   useLayoutEffect(() => {
     const mesh = ref.current
     if (!mesh) return
     const random = seeded(23)
-    const matrix = new THREE.Matrix4()
+    const flower = new THREE.Object3D()
     const colour = new THREE.Color()
     let placed = 0
     while (placed < count) {
@@ -94,10 +194,15 @@ function Flowers({ count = 1400 }: { count?: number }) {
       const fz = places.meadow.z + Math.sin(a) * r
       // Flowers gather in drifts.
       if (noise2(fx * 0.35, fz * 0.35) < -0.2 && random() > 0.15) continue
-      const scale = 0.7 + random() * 0.6
-      matrix.makeScale(scale, scale * 0.6, scale)
-      matrix.setPosition(fx, terrainHeight(fx, fz) + 0.45 + random() * 0.35, fz)
-      mesh.setMatrixAt(placed, matrix)
+      flower.position.set(fx, terrainHeight(fx, fz) - 0.03, fz)
+      flower.rotation.set(
+        (random() - 0.5) * 0.5,
+        random() * 6.3,
+        (random() - 0.5) * 0.5
+      )
+      flower.scale.setScalar((0.5 + random() * 0.4) * size)
+      flower.updateMatrix()
+      mesh.setMatrixAt(placed, flower.matrix)
       colour.set(FLOWER_COLOURS[Math.floor(random() * FLOWER_COLOURS.length)])
       mesh.setColorAt(placed, colour)
       placed++
@@ -105,12 +210,8 @@ function Flowers({ count = 1400 }: { count?: number }) {
     mesh.instanceMatrix.needsUpdate = true
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
     mesh.computeBoundingSphere()
-  }, [count])
-  return (
-    <instancedMesh ref={ref} args={[undefined, material, count]}>
-      <icosahedronGeometry args={[0.12, 1]} />
-    </instancedMesh>
-  )
+  }, [count, size])
+  return <instancedMesh ref={ref} args={[geometry, material, count]} />
 }
 
 function Fence({ from, to }: { from: [number, number]; to: [number, number] }) {
@@ -148,11 +249,16 @@ function Fence({ from, to }: { from: [number, number]; to: [number, number] }) {
   )
 }
 
-function Meadow() {
-  const { x, z } = places.meadow
+const meadow = places.meadow
+export const fences: { from: [number, number]; to: [number, number] }[] = [
+  { from: [meadow.x - 6, meadow.z + 1], to: [meadow.x - 2, meadow.z + 5] },
+  { from: [meadow.x - 2, meadow.z + 5], to: [meadow.x + 3, meadow.z + 6] },
+]
+
+function Meadow({ flowers }: { flowers: [count: number, size: number] }) {
   return (
     <>
-      <Flowers />
+      <Flowers count={flowers[0]} size={flowers[1]} />
       <Arriving>
         <Clouds
           texture="/textures/cloud.png"
@@ -172,8 +278,9 @@ function Meadow() {
           />
         </Clouds>
       </Arriving>
-      <Fence from={[x - 6, z + 1]} to={[x - 2, z + 5]} />
-      <Fence from={[x - 2, z + 5]} to={[x + 3, z + 6]} />
+      {fences.map((fence, i) => (
+        <Fence key={i} {...fence} />
+      ))}
     </>
   )
 }
@@ -218,6 +325,14 @@ const PAVING = (() => {
 
 const SIGN_COLOURS = ["#3f6fd1", "#c4473a", "#4f9b4a", "#2a2b3a"]
 
+// How far the hill has dropped at a spot beside the top.
+function drop(dx: number, dz: number) {
+  const { x, z } = places.lookout
+  return terrainHeight(x + dx, z + dz) - terrainHeight(x, z)
+}
+export const TELESCOPE = [0.8, -0.4] as const
+export const SIGNPOST = [-1.1, 0.6] as const
+
 function Lookout() {
   const { x, z } = places.lookout
   const top = at(x, z)
@@ -227,7 +342,7 @@ function Lookout() {
         <Part
           key={i}
           material={paint.stone}
-          position={[x, lift, z]}
+          position={[x, drop(x, z) + lift - 0.13, z]}
           rotation={[0, turn, 0]}
           scale={[size, 0.22, size * 0.8]}
           outline={1.2}
@@ -236,7 +351,7 @@ function Lookout() {
         </Part>
       ))}
       {/* Telescope on a tripod, pointed at the sky. */}
-      <group position={[0.8, 0.2, -0.4]}>
+      <group position={[TELESCOPE[0], drop(...TELESCOPE) + 0.05, TELESCOPE[1]]}>
         {[0, 2.1, 4.2].map((angle) => (
           <Part
             key={angle}
@@ -274,7 +389,7 @@ function Lookout() {
         </group>
       </group>
       {/* Signpost: one arm for each door. */}
-      <group position={[-1.1, 0.2, 0.6]}>
+      <group position={[SIGNPOST[0], drop(...SIGNPOST), SIGNPOST[1]]}>
         <Part material={paint.woodDark} position={[0, 1.2, 0]}>
           <cylinderGeometry args={[0.07, 0.08, 2.4, 6]} />
         </Part>
@@ -304,11 +419,16 @@ function signPaint(colour: string) {
   return material
 }
 
-export function Props() {
+// `flowers` is how many and how big: from the air they are few and large.
+export function Props({
+  flowers = [1400, 1.25],
+}: {
+  flowers?: [count: number, size: number]
+}) {
   return (
     <>
       <Harbour />
-      <Meadow />
+      <Meadow flowers={flowers} />
       <Lookout />
     </>
   )

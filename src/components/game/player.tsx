@@ -1,0 +1,360 @@
+import { CameraControls, useKeyboardControls } from "@react-three/drei"
+import { useFrame, useThree } from "@react-three/fiber"
+import {
+  CapsuleCollider,
+  type RapierCollider,
+  type RapierRigidBody,
+  RigidBody,
+  useBeforePhysicsStep,
+  useRapier,
+} from "@react-three/rapier"
+import { type RefObject, useEffect, useMemo, useRef } from "react"
+import * as THREE from "three"
+
+import { terrainHeight } from "@/components/world/terrain-shape"
+import { fromQuay } from "@/components/world/town"
+
+import { Apprentice } from "./apprentice"
+import type { Keys } from "./keys"
+import type { Foot } from "./solids"
+
+const PACE = 2.6
+const HURRY = 4.6
+const FALL = 14
+// Seconds to get up to speed, or to a stop.
+const GET_GOING = 0.09
+const STOP = 0.07
+// The body is an upright capsule, kept a hair away from everything.
+const HALF_HEIGHT = 0.27
+const RADIUS = 0.26
+const SKIN = 0.02
+const FEET = HALF_HEIGHT + RADIUS + SKIN
+
+// The boat lets the apprentice off at the far end of the jetty, facing land.
+// ?at=x,z starts somewhere else, for checking a place.
+const landing = (() => {
+  const at = new URLSearchParams(location.search).get("at")
+  if (!at) return fromQuay(7.6, 0).setY(1.13 + FEET)
+  const [x, z] = at.split(",").map(Number)
+  return new THREE.Vector3(x, terrainHeight(x, z) + FEET + 0.3, z)
+})()
+const inland = fromQuay(0, 0).sub(fromQuay(1, 0))
+const START: [number, number, number] = landing.toArray()
+const START_YAW = Math.atan2(inland.x, inland.z)
+
+const EYES = 0.4
+const CLOSEST = 1.6
+const FARTHEST = 9
+
+const { damp, clamp } = THREE.MathUtils
+
+// Someone to walk the island as: keys or a click on the ground to walk, drag
+// to look round, the wheel to come closer.
+export function Player({
+  blockers,
+  feetRef,
+}: {
+  blockers: RefObject<THREE.Mesh[]>
+  feetRef: RefObject<Foot[]>
+}) {
+  const body = useRef<RapierRigidBody>(null)
+  const capsule = useRef<RapierCollider>(null)
+  const figure = useRef<THREE.Group>(null)
+  const rig = useRef<CameraControls>(null)
+  const speed = useRef(0)
+  const [, keys] = useKeyboardControls<Keys>()
+  const { world, rapier } = useRapier()
+  const canvas = useThree((state) => state.gl.domElement)
+  const camera = useThree((state) => state.camera)
+
+  const goal = useRef<{ at: THREE.Vector3; best: number; since: number }>(null)
+  const mark = useRef<THREE.Mesh>(null)
+  const safe = useRef({ at: landing.clone(), next: 0 })
+  const dragging = useRef(false)
+  const lastDrag = useRef(-Infinity)
+  const tilt = useRef(1.4)
+  const eyes = useRef(landing.y + EYES)
+  // Where to go and how fast, set for every picture and used by every step of
+  // the physics.
+  const wish = useRef(new THREE.Vector3())
+  const velocity = useRef(new THREE.Vector3())
+  const grounded = useRef(false)
+  const spare = useMemo(
+    () => ({
+      look: new THREE.Vector3(),
+      way: new THREE.Vector3(),
+      at: new THREE.Vector3(),
+    }),
+    []
+  )
+
+  useEffect(() => {
+    const controls = rig.current
+    if (!controls) return
+    controls.colliderMeshes = blockers.current
+    controls.mouseButtons.right = controls.mouseButtons.left
+    controls.mouseButtons.middle = 0
+    controls.setLookAt(
+      landing.x - inland.x * 4.6 + inland.z * 0.8,
+      landing.y + 0.75,
+      landing.z - inland.z * 4.6 - inland.x * 0.8,
+      landing.x,
+      landing.y + EYES,
+      landing.z,
+      false
+    )
+  }, [blockers])
+
+  // A press that didn't turn into a drag picks a spot to walk to.
+  useEffect(() => {
+    let from: { x: number; y: number; at: number } | null = null
+    const caster = new THREE.Raycaster()
+    const down = (event: PointerEvent) => {
+      from =
+        event.button === 0
+          ? { x: event.clientX, y: event.clientY, at: event.timeStamp }
+          : null
+    }
+    const up = (event: PointerEvent) => {
+      if (!from || !body.current) return
+      const moved = Math.hypot(event.clientX - from.x, event.clientY - from.y)
+      const held = event.timeStamp - from.at
+      from = null
+      if (moved > 6 || held > 500) return
+      const box = canvas.getBoundingClientRect()
+      caster.setFromCamera(
+        new THREE.Vector2(
+          ((event.clientX - box.left) / box.width) * 2 - 1,
+          1 - ((event.clientY - box.top) / box.height) * 2
+        ),
+        camera
+      )
+      const { origin, direction } = caster.ray
+      const hit = world.castRay(
+        new rapier.Ray(origin, direction),
+        120,
+        true,
+        undefined,
+        undefined,
+        undefined,
+        body.current,
+        // The unseen wall in the water is not something to click on.
+        (collider) => !collider.parent()?.userData
+      )
+      if (!hit) return
+      goal.current = {
+        at: caster.ray.at(hit.timeOfImpact, new THREE.Vector3()),
+        best: Infinity,
+        since: 0,
+      }
+    }
+    canvas.addEventListener("pointerdown", down)
+    canvas.addEventListener("pointerup", up)
+    return () => {
+      canvas.removeEventListener("pointerdown", down)
+      canvas.removeEventListener("pointerup", up)
+    }
+  }, [canvas, camera, world, rapier])
+
+  // Rapier's own way of walking a shape through the world: it slides along
+  // walls, climbs steps and slopes and stays on the ground going downhill.
+  const controller = useRef<ReturnType<
+    typeof world.createCharacterController
+  > | null>(null)
+  useEffect(() => {
+    const walk = world.createCharacterController(SKIN)
+    walk.enableAutostep(0.32, 0.12, false)
+    walk.enableSnapToGround(0.35)
+    walk.setMaxSlopeClimbAngle(1.22)
+    walk.setMinSlopeSlideAngle(1.22)
+    controller.current = walk
+    return () => {
+      controller.current = null
+      world.removeCharacterController(walk)
+    }
+  }, [world])
+
+  // Sixty times a second, however fast or slow the pictures come.
+  useBeforePhysicsStep(() => {
+    const walk = controller.current
+    if (!walk || !body.current || !capsule.current) return
+    const dt = world.timestep
+    const v = velocity.current
+    const ease =
+      1 - Math.exp(-dt / (wish.current.lengthSq() ? GET_GOING : STOP))
+    v.x += (wish.current.x - v.x) * ease
+    v.z += (wish.current.z - v.z) * ease
+    v.y = grounded.current ? -0.2 : Math.max(-12, v.y - FALL * dt)
+
+    const at = body.current.translation()
+    const step = { x: v.x * dt, y: v.y * dt, z: v.z * dt }
+    // The castle doesn't look where it treads: its feet shove people aside.
+    for (const foot of feetRef.current) {
+      const dx = at.x - foot.x
+      const dz = at.z - foot.z
+      const gap = Math.hypot(dx, dz) || 1e-3
+      const push = Math.min(foot.radius + RADIUS - gap, 3 * dt)
+      if (push <= 0) continue
+      step.x += (dx / gap) * push
+      step.z += (dz / gap) * push
+    }
+    walk.computeColliderMovement(capsule.current, step)
+    const moved = walk.computedMovement()
+    grounded.current = walk.computedGrounded()
+    // Walking into a wall is standing still, for the legs as well. Going up a
+    // steep hill is only slow.
+    const got = Math.hypot(moved.x, moved.z) / dt
+    if (got < Math.hypot(v.x, v.z) * 0.15) {
+      v.x = moved.x / dt
+      v.z = moved.z / dt
+    }
+    body.current.setNextKinematicTranslation({
+      x: at.x + moved.x,
+      y: at.y + moved.y,
+      z: at.z + moved.z,
+    })
+  })
+
+  // Runs after the physics has moved the body and before the camera controls
+  // update, so the two never drift a frame apart.
+  useFrame((state, delta) => {
+    const controls = rig.current
+    if (!body.current || !figure.current || !controls) return
+    const now = state.clock.elapsedTime
+    // Where the figure is drawn, which is smoother than the physics' steps.
+    const at = figure.current.parent!.getWorldPosition(spare.at)
+    const pressed = keys()
+    const steering =
+      pressed.forward || pressed.back || pressed.left || pressed.right
+
+    camera.getWorldDirection(spare.look).setY(0).normalize()
+    const { look, way } = spare
+    way.set(0, 0, 0)
+    let hurry = pressed.hurry
+    // Walk to the clicked spot, unless a key takes over or something is in
+    // the way for too long.
+    if (steering) goal.current = null
+    const walk = goal.current
+    if (steering) {
+      const ahead = Number(pressed.forward) - Number(pressed.back)
+      const across = Number(pressed.right) - Number(pressed.left)
+      way.set(
+        look.x * ahead - look.z * across,
+        0,
+        look.z * ahead + look.x * across
+      )
+    } else if (walk) {
+      way.set(walk.at.x - at.x, 0, walk.at.z - at.z)
+      const far = way.length()
+      hurry ||= far > 7
+      walk.since += delta
+      if (far < walk.best - 0.12) {
+        walk.best = far
+        walk.since = 0
+      }
+      if (far < 0.2 || walk.since > 0.7) {
+        goal.current = null
+        way.set(0, 0, 0)
+      }
+    }
+    way.normalize()
+    wish.current.copy(way).multiplyScalar(hurry ? HURRY : PACE)
+    if (mark.current) {
+      const shown = Boolean(goal.current)
+      mark.current.visible = shown
+      if (shown && walk) {
+        mark.current.position.copy(walk.at).y += 0.06
+        mark.current.scale.setScalar(1 + Math.sin(now * 5) * 0.08)
+      }
+    }
+
+    const v = velocity.current
+    speed.current = damp(speed.current, Math.hypot(v.x, v.z), 14, delta)
+    if (way.lengthSq() > 0) {
+      const facing = figure.current.rotation
+      const turn = Math.atan2(way.x, way.z) - facing.y
+      const short = Math.atan2(Math.sin(turn), Math.cos(turn))
+      facing.y += short * (1 - Math.exp(-13 * delta))
+    }
+
+    // Remember dry ground, and go back there after a fall into the lake.
+    if (grounded.current && now > safe.current.next && at.y - FEET > -0.4) {
+      safe.current.at.copy(at).y += 0.1
+      safe.current.next = now + 1
+    }
+    const under = at.y < terrainHeight(at.x, at.z) - 0.1
+    if (at.y < -1.6 || under) {
+      body.current.setTranslation(safe.current.at, true)
+      v.set(0, 0, 0)
+      goal.current = null
+      return
+    }
+
+    // The camera keeps up with the walker but glides over bumps and steps.
+    eyes.current = damp(eyes.current, at.y + EYES, 10, delta)
+    controls.moveTo(at.x, eyes.current, at.z, false)
+    // Left alone, it slowly comes round behind whoever is walking.
+    if (dragging.current) lastDrag.current = now
+    if (speed.current > 1 && now - lastDrag.current > 1.5) {
+      const behind = Math.atan2(-v.x, -v.z)
+      const off = behind - controls.azimuthAngle
+      controls.rotate(Math.sin(off) * 0.8 * clamp(delta, 0, 0.05), 0, false)
+    }
+    // On a hillside the camera climbs over the slope behind the apprentice,
+    // and comes back down to where the visitor had it once there is room.
+    if (dragging.current) tilt.current = controls.polarAngle
+    let clear = tilt.current
+    for (const share of [0.3, 0.6, 1]) {
+      const reach = controls.distance * share + 0.3
+      const hill = terrainHeight(
+        at.x + Math.sin(controls.azimuthAngle) * reach,
+        at.z + Math.cos(controls.azimuthAngle) * reach
+      )
+      const over = hill + 0.55 - eyes.current
+      clear = Math.min(clear, Math.PI / 2 - Math.atan2(over, reach))
+    }
+    controls.rotatePolarTo(
+      damp(controls.polarAngle, Math.max(0.35, clear), 7, delta),
+      false
+    )
+    // Squeezed up against a wall, look out from the apprentice's own eyes
+    // rather than at the back of a head.
+    const near = camera.position.distanceTo(
+      spare.look.copy(at).setY(eyes.current)
+    )
+    figure.current.visible = near > 0.85
+  }, -2)
+
+  return (
+    <>
+      <CameraControls
+        ref={rig}
+        makeDefault
+        minDistance={CLOSEST}
+        maxDistance={FARTHEST}
+        minPolarAngle={0.35}
+        maxPolarAngle={1.62}
+        dollySpeed={0.5}
+        smoothTime={0.18}
+        draggingSmoothTime={0.06}
+        onStart={() => (dragging.current = true)}
+        onEnd={() => (dragging.current = false)}
+      />
+      <RigidBody
+        ref={body}
+        type="kinematicPosition"
+        colliders={false}
+        position={START}
+      >
+        <CapsuleCollider ref={capsule} args={[HALF_HEIGHT, RADIUS]} />
+        <group ref={figure} position-y={-FEET} rotation-y={START_YAW}>
+          <Apprentice speed={speed} />
+        </group>
+      </RigidBody>
+      <mesh ref={mark} rotation-x={-Math.PI / 2} visible={false}>
+        <ringGeometry args={[0.16, 0.21, 32]} />
+        <meshBasicMaterial color="#fffaf0" transparent opacity={0.85} />
+      </mesh>
+    </>
+  )
+}

@@ -1,6 +1,6 @@
 import { Cloud, Clouds, useGLTF } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
-import { useMemo, useRef } from "react"
+import { type RefObject, useEffect, useMemo, useRef } from "react"
 import * as THREE from "three"
 
 import { Arriving } from "./arriving"
@@ -11,14 +11,16 @@ import { LITE, weathered } from "./weathered"
 
 type Vec3 = [number, number, number]
 
-const MODEL_URL = LITE ? "/models/castle-lite.glb" : "/models/castle.glb"
+export const CASTLE_URL = LITE
+  ? "/models/castle-lite.glb"
+  : "/models/castle.glb"
 
 // The walking castle is a downloaded model (cadnav.com, credited in
 // `credits`), cut down for the web. In its own units it faces +x, stands on
 // y = 0 and is about 9 tall. The body is one node; the tail fan and the thigh
 // and shin of each leg are nodes of their own, with their origin on the joint
 // they turn about.
-const CASTLE_SCALE = 1.8
+export const CASTLE_SCALE = 1.8
 
 // Chimney mouths on the model.
 const CHIMNEYS: Vec3[] = [
@@ -40,7 +42,7 @@ const LEGS = [
 
 function useCastleModel() {
   // No Draco, and the Meshopt decoder is bundled, so nothing loads from a CDN.
-  const { scene } = useGLTF(MODEL_URL, false, true)
+  const { scene } = useGLTF(CASTLE_URL, false, true)
   return useMemo(() => {
     const model = scene.clone(true)
     // Swap the file's materials for weathered paint, keeping its textures.
@@ -74,13 +76,22 @@ function useCastleModel() {
   }, [scene])
 }
 
-useGLTF.preload(MODEL_URL, false, true)
+useGLTF.preload(CASTLE_URL, false, true)
 
-export function Castle() {
+// `shinsRef` hands over the four lower legs, so the game can keep people from
+// walking through them.
+export function Castle({
+  shinsRef,
+}: {
+  shinsRef?: RefObject<THREE.Object3D[]>
+}) {
   const root = useRef<THREE.Group>(null)
   const body = useRef<THREE.Group>(null)
   const castle = useCastleModel()
   const moving = useRef(castle)
+  useEffect(() => {
+    if (shinsRef) shinsRef.current = castle.legs.map((leg) => leg.shin)
+  }, [castle, shinsRef])
 
   useFrame((state) => {
     const t = state.clock.elapsedTime

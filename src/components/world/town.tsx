@@ -12,7 +12,7 @@ import { LITE, weathered } from "./weathered"
 // src/content/art.ts), brought to one size and palette in one file. Every
 // house stands on y = 0 with its front towards +z; `quay` is already in the
 // island's coordinates.
-const MODEL_URL = LITE ? "/models/town-lite.glb" : "/models/town.glb"
+export const TOWN_URL = LITE ? "/models/town-lite.glb" : "/models/town.glb"
 
 // The street from the open lake inwards: each house and its width and depth.
 const STREET = [
@@ -25,11 +25,11 @@ const STREET = [
 // How far each house front stands from the street's line, towards the water.
 const FRONT = 0.5
 
-type Placed = { name: string; position: THREE.Vector3; yaw: number }
+export type Placed = { name: string; position: THREE.Vector3; yaw: number }
 
 const facing = (out: THREE.Vector3) => Math.atan2(out.x, out.z)
 
-const street: Placed[] = (() => {
+export const street: Placed[] = (() => {
   const length = shore.getLength()
   const total = STREET.reduce((sum, house) => sum + house.width, 0)
   const gap = (length - total) / (STREET.length + 1)
@@ -51,16 +51,16 @@ const street: Placed[] = (() => {
 
 // The jetty runs out from the middle of the quay; the ship lies along one
 // side of it and the rowing boat along the other.
-const JETTY_AT = 0.56
-const JETTY_LENGTH = 9.4
+export const JETTY_AT = 0.56
+export const JETTY_LENGTH = 9.4
 const out = seaward(JETTY_AT)
 const side = new THREE.Vector3(out.z, 0, -out.x)
-const fromQuay = (away: number, across: number) =>
+export const fromQuay = (away: number, across: number) =>
   shore
     .getPointAt(JETTY_AT)
     .addScaledVector(out, 2.5 + away)
     .addScaledVector(side, across)
-const jetty: Placed = {
+export const jetty: Placed = {
   name: "jetty",
   yaw: facing(out),
   position: fromQuay(JETTY_LENGTH / 2, 0).setY(QUAY_HEIGHT - 2.05),
@@ -68,15 +68,20 @@ const jetty: Placed = {
 const ship = { yaw: facing(out) + Math.PI / 2, position: fromQuay(6.2, 3.1) }
 const rowboat = { yaw: facing(out) + 0.25, position: fromQuay(3, -2.2) }
 
+// The file spreads its pieces out; bring one back to its own origin.
+export function atOrigin(child: THREE.Object3D) {
+  const piece = child.clone()
+  piece.position.x -= Math.round(piece.position.x / 60) * 60
+  return piece
+}
+
 function useTown() {
-  const { scene } = useGLTF(MODEL_URL, false, true)
+  const { scene } = useGLTF(TOWN_URL, false, true)
   return useMemo(() => {
     const painted = new Map<string, THREE.Material>()
     const pieces = new Map<string, THREE.Object3D>()
     for (const child of scene.children) {
-      const piece = child.clone()
-      // The file spreads its pieces out; bring each back to its own origin.
-      piece.position.x -= Math.round(piece.position.x / 60) * 60
+      const piece = atOrigin(child)
       piece.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return
         const source = object.material as THREE.MeshStandardMaterial
@@ -152,4 +157,4 @@ export function Town() {
   )
 }
 
-useGLTF.preload(MODEL_URL, false, true)
+useGLTF.preload(TOWN_URL, false, true)

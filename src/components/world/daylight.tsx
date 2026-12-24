@@ -43,7 +43,7 @@ const black = new THREE.Color(0, 0, 0)
 
 // Sun and sky light, and the slow turn from day to night when the night
 // door is opened.
-export function Daylight() {
+export function Daylight({ shadows = 2048 }: { shadows?: number }) {
   const sun = useRef<THREE.DirectionalLight>(null)
   const sky = useRef<THREE.HemisphereLight>(null)
   const scene = useThree((state) => state.scene)
@@ -81,7 +81,7 @@ export function Daylight() {
         intensity={2.7}
         color={day.sun}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[shadows, shadows]}
         shadow-camera-left={-36}
         shadow-camera-right={36}
         shadow-camera-top={36}

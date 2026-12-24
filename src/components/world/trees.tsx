@@ -14,7 +14,7 @@ import {
 // Trees and bushes from Quaternius' Stylized Nature MegaKit (CC0), packed
 // into one file. Leaf vertex colours are data: r is how open that leaf is to
 // the sky (dark deep in the crown), g a random number per clump.
-const MODEL_URL = "/models/trees.glb"
+export const TREES_URL = "/models/trees.glb"
 
 type Kind = "oak" | "sapling" | "pine" | "bush"
 // The models come in different sizes; `scale` brings them to the island's.
@@ -69,7 +69,7 @@ const keepClear = [
   { at: { x: -20, z: -24 }, radius: 5 },
 ]
 
-function plant() {
+export function plant() {
   const random = seeded(23)
   const spots = new Map<string, THREE.Matrix4[]>()
   const taken: { x: number; z: number; room: number }[] = []
@@ -111,6 +111,23 @@ function plant() {
 }
 
 const wind = { value: 0 }
+
+// Whatever hangs right in front of the camera thins out, grain by grain, so a
+// walk through a grove never ends in a face full of leaves.
+const thinned = `#include <clipping_planes_fragment>
+float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+if (grain > smoothstep(0.7, 2.1, length(vViewPosition))) discard;`
+
+function bark(material: THREE.MeshLambertMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <clipping_planes_fragment>",
+      thinned
+    )
+  }
+  material.customProgramCacheKey = () => "bark"
+  return material
+}
 
 // Leaves in smooth light, like the castle: cool and deep inside the crown,
 // warm where the sun reaches.
@@ -157,6 +174,7 @@ function leaves(source: THREE.MeshStandardMaterial) {
         uniform vec3 uSunlit;
         varying float vTree;`
       )
+      .replace("#include <clipping_planes_fragment>", thinned)
       .replace(
         "#include <color_fragment>",
         `vec3 top = mix(uMid, uSunlit, clamp(vColor.g * 0.55 + vTree * 0.35, 0.0, 1.0));
@@ -203,7 +221,7 @@ function Grove({
 }
 
 export function Trees() {
-  const { scene } = useGLTF(MODEL_URL, false, true)
+  const { scene } = useGLTF(TREES_URL, false, true)
   const parts = useMemo(() => {
     scene.updateMatrixWorld(true)
     const materials = new Map<string, THREE.Material>()
@@ -218,15 +236,17 @@ export function Trees() {
         if (!material) {
           material = from.name.startsWith("Leaves")
             ? leaves(from)
-            : new THREE.MeshLambertMaterial({
-                map: from.map,
-                alphaTest: from.alphaTest,
-                side: from.side,
-                // The big trees' bark is painted almost black.
-                color: from.name.includes("Twisted")
-                  ? new THREE.Color(2.6, 2.1, 1.7)
-                  : undefined,
-              })
+            : bark(
+                new THREE.MeshLambertMaterial({
+                  map: from.map,
+                  alphaTest: from.alphaTest,
+                  side: from.side,
+                  // The big trees' bark is painted almost black.
+                  color: from.name.includes("Twisted")
+                    ? new THREE.Color(2.6, 2.1, 1.7)
+                    : undefined,
+                })
+              )
           materials.set(from.name, material)
         }
         return { key: source.uuid, source, material, spots }
@@ -239,4 +259,4 @@ export function Trees() {
   return parts.map(({ key, ...part }) => <Grove key={key} {...part} />)
 }
 
-useGLTF.preload(MODEL_URL, false, true)
+useGLTF.preload(TREES_URL, false, true)
