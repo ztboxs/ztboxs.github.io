@@ -16,6 +16,7 @@ import { type RefObject, useEffect, useMemo, useRef, useState } from "react"
 import * as THREE from "three"
 
 import {
+  offKerb,
   QUAY_HEIGHT,
   shoreOffset,
   terrainHeight,
@@ -58,9 +59,11 @@ function land() {
   // A saved game goes on where it was left.
   const saved = game.get()
   if (!at && saved.at && reached("pile", saved.step)) {
-    const [x, y, z] = saved.at
+    const y = saved.at[1]
     // Nor in the lake.
     if (y - FEET < WET) return dry()
+    // Older saves may lie on the kerb, which used to be a trap.
+    const [x, z] = offKerb(saved.at[0], saved.at[2])
     // Never inside a hill, should the island have changed since.
     return new THREE.Vector3(
       x,

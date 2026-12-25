@@ -49,6 +49,9 @@ export const shore = new THREE.CatmullRomCurve3(
   SHORE.map(([x, z]) => new THREE.Vector3(x, 0, z))
 )
 export const QUAY_HEIGHT = 1
+// Where the quay ends, counted out from the street's line: the far side of its
+// raised kerb.
+export const QUAY_EDGE = 2.9
 
 // Which way the water lies from a point t (0 to 1) along the street.
 export function seaward(t: number) {
@@ -62,7 +65,7 @@ const shoreSamples = Array.from({ length: 41 }, (_, i) => ({
 }))
 
 // How far (x, z) lies beyond the nearer end of the street, 0 alongside it.
-function pastStreet(x: number, z: number) {
+export function pastStreet(x: number, z: number) {
   const before = shore.points[0]
   const after = shore.points[shore.points.length - 1]
   const start = shoreSamples[0].out
@@ -88,6 +91,20 @@ export function shoreOffset(x: number, z: number) {
     }
   }
   return Math.sqrt(best) * side
+}
+
+// The same spot, or if it lies on the quay's kerb or just beyond, the nearest
+// one from which the street can be reached.
+export function offKerb(x: number, z: number): [number, number] {
+  const off = shoreOffset(x, z)
+  const clear = QUAY_EDGE - 0.4
+  if (off <= clear || off > QUAY_EDGE + 0.5 || pastStreet(x, z) > 0)
+    return [x, z]
+  const spot = new THREE.Vector3(x, 0, z)
+  const { out } = shoreSamples.reduce((a, b) =>
+    b.at.distanceToSquared(spot) < a.at.distanceToSquared(spot) ? b : a
+  )
+  return [x + out.x * (clear - off), z + out.z * (clear - off)]
 }
 
 function bump(x: number, z: number, cx: number, cz: number, radius: number) {

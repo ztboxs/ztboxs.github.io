@@ -23,8 +23,11 @@ import {
 } from "@/components/world/props"
 import {
   ISLAND_RADIUS,
+  pastStreet,
   places,
+  QUAY_EDGE,
   QUAY_HEIGHT,
+  shoreOffset,
   terrainHeight,
 } from "@/components/world/terrain-shape"
 import {
@@ -148,12 +151,19 @@ function onJetty(x: number, z: number) {
 
 // An unseen wall standing where the water gets too deep, all the way round
 // the island and along the quay, open only where the jetty begins. It is
-// traced over a grid of ground heights, one cell at a time.
+// traced over a grid of ground heights, one cell at a time. Along the quay it
+// follows the outside of the kerb: the ground drops away further in, and a wall
+// there would leave a ledge behind it that nobody gets back from.
 function shoreWall() {
   const cells = 144
   const size = (EXTENT * 2) / cells
   const at = (i: number) => i * size - EXTENT
-  const height = groundGrid(cells)
+  const height = groundGrid(cells).map((ground, k) => {
+    const x = at(Math.floor(k / (cells + 1)))
+    const z = at(k % (cells + 1))
+    if (pastStreet(x, z) > 0) return ground
+    return Math.max(ground, WADE + QUAY_EDGE - shoreOffset(x, z))
+  })
   const h = (i: number, j: number) => height[i * (cells + 1) + j]
   const vertices: number[] = []
   const wall = (a: number[], b: number[]) => {

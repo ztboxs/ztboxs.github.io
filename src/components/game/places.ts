@@ -147,10 +147,11 @@ export const homecoming = ground(-9, 18.6)
 // Always dry, always there: grass, not something that has to be downloaded.
 export const dryLand = ground(7, -2)
 
-// Where one stands when a chapter is picked from the list.
+// Where one stands when a chapter is picked from the list. On the quay, well
+// clear of the kerb.
 export const starts: Partial<Record<Step, THREE.Vector3>> = {
-  called: atStall(-4, 0.1, 1.6),
-  fog: atStall(-0.9, 0.1, 1.5),
+  called: atStall(-4, 0.1, 0.8),
+  fog: atStall(-0.9, 0.1, 0.6),
   wind: ground(-4.5, 3),
   climb: ground(-7, 7),
   offers: atCastle(5.1, -7),

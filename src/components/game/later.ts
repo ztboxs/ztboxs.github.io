@@ -30,6 +30,7 @@ import {
   parked,
   rigSpot,
   rope,
+  starts,
   telescope,
   theatre,
   waiting,
@@ -960,7 +961,7 @@ export const goOn = () => {
     await curtain(title, text, () => {
       release()
       cutTo(next)
-      if (next === "fog") stage.hero.warp = atStall(-0.9, 0.1, 1.5)
+      if (next === "fog") stage.hero.warp = starts.fog!.clone()
       if (next === "offers") stage.hero.warp = atCastle(4, 8.5)
     })
   }).then(() => resume(next))
