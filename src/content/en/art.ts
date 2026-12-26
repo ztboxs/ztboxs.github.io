@@ -5,6 +5,9 @@ import type { Art } from "../art"
 export const art = {
   dial: { src: "/art/door-dial.webp", width: 512, height: 512 },
   share: { src: "/share.jpg", width: 1200, height: 630 },
+  nomacook: { src: "/art/nomacook-cover.webp", width: 1080, height: 1080 },
+  companion: { src: "/art/companion-cover.webp", width: 1080, height: 1080 },
+  sipssober: { src: "/art/sipssober-board.webp", width: 2560, height: 1471 },
 } satisfies Record<string, Art>
 
 export const credits = [

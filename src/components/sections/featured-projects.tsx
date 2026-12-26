@@ -2,7 +2,7 @@ import { ChevronDownIcon } from "lucide-react"
 import { useRef, useState } from "react"
 
 import { Facts, Paragraphs } from "@/components/site/facts"
-import { MaterialViewer } from "@/components/site/material-viewer"
+import { MaterialViewer, VisitLink } from "@/components/site/material-viewer"
 import {
   Collapsible,
   CollapsibleContent,
@@ -99,7 +99,10 @@ export function Project({
       <Collapsible open={open} onOpenChange={setOpen}>
         <Paragraphs items={project.summary} />
         <div className="mt-[2em] flex flex-wrap items-center gap-x-7.5 gap-y-3">
-          <MaterialViewer name={project.name} media={project.media} />
+          {project.media && (
+            <MaterialViewer name={project.name} media={project.media} />
+          )}
+          {project.visit && <VisitLink visit={project.visit} />}
           <CollapsibleTrigger className="group flex cursor-pointer items-center gap-2 text-base leading-12 font-semibold text-strong">
             {open ? ui.foldUp : ui.unfold}
             <ChevronDownIcon className="size-4 transition-transform duration-400 ease-door group-aria-expanded:rotate-180" />

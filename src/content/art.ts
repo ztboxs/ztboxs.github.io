@@ -1,5 +1,5 @@
-// The door dial is the one painted image the site shows. Everything else on
-// screen is either the 3D island or painted by code (components/light).
+// The door dial is the one painted image the site shows, and real pictures of
+// the work wait in the material viewer. Everything else on screen is either the 3D island or painted by code (components/light).
 
 export type Art = { src: string; width: number; height: number }
 
@@ -7,6 +7,11 @@ export const art = {
   dial: { src: "/art/door-dial.webp", width: 512, height: 512 },
   // Shown by chat apps for a shared link; named in index.html.
   share: { src: "/share.jpg", width: 1200, height: 630 },
+  // The covers of the two films and the board of SipsSober, in the material
+  // viewer.
+  nomacook: { src: "/art/nomacook-cover.webp", width: 1080, height: 1080 },
+  companion: { src: "/art/companion-cover.webp", width: 1080, height: 1080 },
+  sipssober: { src: "/art/sipssober-board.webp", width: 2560, height: 1471 },
 } satisfies Record<string, Art>
 
 export const credits = [

@@ -41,18 +41,13 @@ export const ui = {
   copied: (id: string) => `已复制 ${id}`,
 
   material: {
-    open: "看真实素材",
-    ready: (count: number) => `${count} 件`,
-    pending: "待补",
-    close: "关上素材",
-    kinds: { image: "图片", video: "视频" },
-    // site.ts 里还没有素材的，名称前面带着这几个字。
-    prefix: /^(可选)?待补：/,
-    absent: (label: string) => `${label}还没有放上来`,
-    missing: (name: string, video: boolean, note?: string) =>
-      `待补：${name} 的${video ? "视频" : "截图"}。${note ? `${note}。` : ""}`,
-    caption: (label: string, note?: string) =>
-      note ? `${label}。${note}` : label,
+    close: "关上",
+    play: (name: string, length: string) => `播放 ${name} 的视频，${length}`,
+    enlarge: "放大看",
+    shrink: "缩小",
+    chapters: "视频章节",
+    elsewhere: "在 YouTube 中观看",
+    blocked: "视频放在 YouTube 上，有些网络打不开。",
   },
 }
 

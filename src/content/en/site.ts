@@ -2,6 +2,7 @@
 // Chinese doesn't: no added dates, numbers or claims.
 
 import type { Exploration, FeaturedProject } from "../site"
+import { art } from "./art"
 
 export type * from "../site"
 
@@ -89,7 +90,7 @@ export const featuredProjects: FeaturedProject[] = [
           "Product, design, app and backend are mainly mine.",
           "I handle the overall technical integration and keep the project moving.",
           "The AI part is developed by a teammate and me together.",
-          "I explored an early hardware prototype, which was later put on hold.",
+          "I explored an early hardware prototype. After a pause, testing went on with the PineaCam.",
         ],
       },
       {
@@ -119,15 +120,30 @@ export const featuredProjects: FeaturedProject[] = [
         ],
       },
     ],
-    media: [
-      { kind: "image", label: "To come: The app’s main screen" },
-      { kind: "image", label: "To come: Cooking with the app" },
-      {
-        kind: "video",
-        label: "To come: Demonstration on a real phone",
-        note: "It will say whether it shows real use or a controlled demonstration",
+    media: {
+      open: "See how it was built",
+      label: "From the concept film back to the first prototypes",
+      note: [
+        "The first 1 minute 12 seconds are a concept film with AI-generated pictures. It doesn’t show the product running.",
+        "The rest is real development and testing, newest first. Some tests on real devices were run against cooking videos played on a screen, not while cooking in a kitchen.",
+      ],
+      picture: art.nomacook,
+      alt: "The PineaCam device, its screen showing NomaCook waiting for a dish to be chosen on the phone.",
+      film: {
+        youtube: "m3iickaa8ts",
+        length: "7 min 27 s",
+        chapters: [
+          { at: 0, label: "Concept film, with AI-generated pictures" },
+          { at: 72, label: "PineaCam and phone working together" },
+          { at: 137, label: "Testing a countdown from start to end" },
+          { at: 191, label: "The camera and its conversation screen" },
+          { at: 219, label: "Choosing a dish, connecting, testing the device" },
+          { at: 282, label: "Device preview and unboxing" },
+          { at: 316, label: "Hardware notes and cooking steps on the phone" },
+          { at: 426, label: "Early recipe screens and development board" },
+        ],
       },
-    ],
+    },
   },
   {
     id: "companion",
@@ -176,23 +192,17 @@ export const featuredProjects: FeaturedProject[] = [
       title: "The company’s stage",
       body: "The company completed a seed round with its AI companion product. This is a milestone of the team at company level, shown apart from the individual technical work above.",
     },
-    media: [
-      {
-        kind: "image",
-        label: "To come: Screenshots of the app, anonymised",
-        note: "Company and product names, logos, domains and client information must be hidden",
-      },
-      {
-        kind: "video",
-        label: "To come: Live voice and watching along, anonymised",
-        note: "Picture, captions and file name must be anonymised",
-      },
-      {
-        kind: "video",
-        label: "To come: Demo on real hardware, anonymised",
-        note: "Picture, captions and file name must be anonymised",
-      },
-    ],
+    media: {
+      open: "See the hardware tests",
+      label: "Connecting and testing the hardware",
+      note: [
+        "It shows connecting the device, the mini program, buttons, indicator lights, the speaker and wiring tests.",
+        "The pictures have been anonymised and there is no sound.",
+      ],
+      picture: art.companion,
+      alt: "A hand moving the switch on top of a small white speaker with red and black wires.",
+      film: { youtube: "wQrmjIOMD-w", length: "3 min 04 s" },
+    },
   },
   {
     id: "hashtagswall",
@@ -237,11 +247,7 @@ export const featuredProjects: FeaturedProject[] = [
         ],
       },
     ],
-    media: [
-      { kind: "image", label: "To come: Home page or search" },
-      { kind: "image", label: "To come: Media content and AI analysis" },
-      { kind: "video", label: "To come: Demonstration of real use" },
-    ],
+    visit: { label: "Visit the website", href: "https://hashtagswall.top/" },
   },
 ]
 
@@ -267,15 +273,15 @@ export const explorations: Exploration[] = [
     body: [
       "Built around the everyday needs of people who like cocktails: browsing recipes, making them step by step and keeping a record of drinks, to explore the whole path from getting to know a drink, to trying to make it, to noting how it was. AI assistance remains a direction to explore.",
     ],
-    media: [
-      { kind: "image", label: "To come: Browsing recipes" },
-      { kind: "image", label: "To come: Mixing steps or drink records" },
-      {
-        kind: "video",
-        label: "To come (optional): Video of real use",
-        optional: true,
-      },
-    ],
+    media: {
+      open: "See the design board",
+      label: "Project board from 2025",
+      note: [
+        "It shows interface designs and the technical plan, not screenshots of released features. The board is in Chinese.",
+      ],
+      picture: art.sipssober,
+      alt: "A dark purple project board with two interface designs, the background of the project, the technical plan and a chart of tastes.",
+    },
   },
 ]
 

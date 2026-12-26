@@ -39,17 +39,14 @@ export const ui = {
   copied: (id: string) => `Copied ${id}`,
 
   material: {
-    open: "See the real thing",
-    ready: (count: number) => `${count} to see`,
-    pending: "to come",
     close: "Close",
-    kinds: { image: "Picture", video: "Video" },
-    prefix: /^To come( \(optional\))?: /,
-    absent: (label: string) => `${label}: not here yet`,
-    missing: (name: string, video: boolean, note?: string) =>
-      `Still to come: ${video ? "a video" : "a screenshot"} of ${name}.${note ? ` ${note}.` : ""}`,
-    caption: (label: string, note?: string) =>
-      note ? `${label}. ${note}` : label,
+    play: (name: string, length: string) =>
+      `Play the video of ${name}, ${length}`,
+    enlarge: "Enlarge",
+    shrink: "Make smaller",
+    chapters: "Chapters",
+    elsewhere: "Watch on YouTube",
+    blocked: "The video is on YouTube, which some networks can’t reach.",
   },
 }
 

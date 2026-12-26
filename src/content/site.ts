@@ -1,6 +1,8 @@
 // 网站的全部文案与素材都在这里。所有内容都经过本人确认，修改时请遵守
 // CLAUDE.md 里的“内容约束”，不要补写日期、数字或未经确认的经历。
 
+import { art, type Art } from "./art"
+
 export const profile = {
   name: "艾伦",
   location: "上海",
@@ -64,17 +66,22 @@ export const hero = {
     "正在寻找合适的 AI 创业团队，开放技术负责人、早期核心研发及技术合伙人机会，优先考虑有固定薪酬的全职合作。",
 }
 
-// 素材：在“看真实素材”弹窗里展示，没有 src 时写明“待补”。补齐真实素材后填写 src（视频可加 poster），
-// 并删除 label 里的“待补”字样。
+// 素材：每个项目最多一件，点开后在单独的弹窗里展示。图片直接看，视频放在 YouTube 上，
+// 这里只存编号和封面，点了封面才加载播放器。封面必须是真实画面，note 要写明哪些不是实拍。
 export type Media = {
-  kind: "image" | "video"
+  open: string
   label: string
-  note?: string
-  optional?: boolean
-  src?: string
-  poster?: string
-  alt?: string
+  note: string[]
+  picture: Art
+  alt: string
+  film?: {
+    youtube: string
+    length: string
+    chapters?: { at: number; label: string }[]
+  }
 }
+
+export type Visit = { label: string; href: string }
 
 export type DetailBlock =
   | { kind: "text"; title: string; body: string[] }
@@ -91,7 +98,8 @@ export type FeaturedProject = {
   summary: string[]
   details: DetailBlock[]
   companyMilestone?: { title: string; body: string }
-  media: Media[]
+  media?: Media
+  visit?: Visit
 }
 
 export const featuredProjects: FeaturedProject[] = [
@@ -123,7 +131,7 @@ export const featuredProjects: FeaturedProject[] = [
           "产品、设计、App 和后端主要由我负责。",
           "我承担整体技术整合与项目推进。",
           "AI 部分由我与队友共同开发。",
-          "前期硬件原型由我探索，后续暂停。",
+          "前期硬件原型由我探索，暂停后又接入松果 CAM 继续测试。",
         ],
       },
       {
@@ -153,15 +161,30 @@ export const featuredProjects: FeaturedProject[] = [
         ],
       },
     ],
-    media: [
-      { kind: "image", label: "待补：真实 App 主界面截图" },
-      { kind: "image", label: "待补：烹饪交互截图" },
-      {
-        kind: "video",
-        label: "待补：手机实际演示视频",
-        note: "补充时需注明是真实使用还是受控演示",
+    media: {
+      open: "看开发记录",
+      label: "从概念宣传片到早期原型",
+      note: [
+        "开头 1 分 12 秒是产品概念宣传片，包含 AI 生成的画面，不是实际运行效果。",
+        "后面是真实的开发和测试记录，从新到旧排列。部分真机测试对着屏幕播放的烹饪视频联调，不是在厨房里做菜。",
+      ],
+      picture: art.nomacook,
+      alt: "松果 CAM 实物，屏幕上是 NomaCook 的待机界面，提示在手机上选一道菜。",
+      film: {
+        youtube: "m3iickaa8ts",
+        length: "7 分 27 秒",
+        chapters: [
+          { at: 0, label: "产品概念宣传片，包含 AI 生成画面" },
+          { at: 72, label: "松果 CAM 与手机联调" },
+          { at: 137, label: "连续倒计时测试" },
+          { at: 191, label: "相机外观与会话界面" },
+          { at: 219, label: "选菜、连接与设备测试" },
+          { at: 282, label: "设备预览与开箱" },
+          { at: 316, label: "硬件记录与手机烹饪步骤测试" },
+          { at: 426, label: "早期菜谱界面与开发板" },
+        ],
       },
-    ],
+    },
   },
   {
     id: "companion",
@@ -206,23 +229,17 @@ export const featuredProjects: FeaturedProject[] = [
       title: "公司阶段",
       body: "公司以 AI 陪伴产品完成种子轮融资。这是团队在公司层面的阶段成果，与上面列出的个人技术工作分开呈现。",
     },
-    media: [
-      {
-        kind: "image",
-        label: "待补：匿名处理后的 App 截图",
-        note: "需隐去公司与产品名称、Logo、域名及客户信息",
-      },
-      {
-        kind: "video",
-        label: "待补：匿名处理后的实时语音／屏幕陪伴演示",
-        note: "画面、字幕与文件名均需脱敏",
-      },
-      {
-        kind: "video",
-        label: "待补：匿名处理后的真实硬件交互演示",
-        note: "画面、字幕与文件名均需脱敏",
-      },
-    ],
+    media: {
+      open: "看硬件联调记录",
+      label: "设备接入与硬件测试",
+      note: [
+        "内容有设备接入、小程序、按键、指示灯、扬声器和接线测试。",
+        "画面做过匿名处理，没有声音。",
+      ],
+      picture: art.companion,
+      alt: "一只手正在拨动白色小音箱顶部的开关，旁边连着红黑色的线。",
+      film: { youtube: "wQrmjIOMD-w", length: "3 分 04 秒" },
+    },
   },
   {
     id: "hashtagswall",
@@ -264,11 +281,7 @@ export const featuredProjects: FeaturedProject[] = [
         ],
       },
     ],
-    media: [
-      { kind: "image", label: "待补：网站首页或搜索界面截图" },
-      { kind: "image", label: "待补：媒体内容与 AI 分析界面截图" },
-      { kind: "video", label: "待补：真实操作演示视频" },
-    ],
+    visit: { label: "访问官网", href: "https://hashtagswall.top/" },
   },
 ]
 
@@ -280,7 +293,7 @@ export type Exploration = {
   role?: string
   status: string
   body: string[]
-  media?: Media[]
+  media?: Media
 }
 
 export const explorations: Exploration[] = [
@@ -305,11 +318,13 @@ export const explorations: Exploration[] = [
     body: [
       "围绕鸡尾酒爱好者的日常需求，开发配方浏览、分步制作与饮用记录功能，探索从了解一款酒、尝试制作到记录体验的完整过程。AI 辅助作为探索方向保留。",
     ],
-    media: [
-      { kind: "image", label: "待补：配方浏览截图" },
-      { kind: "image", label: "待补：制作步骤或饮用记录截图" },
-      { kind: "video", label: "可选待补：实际操作视频", optional: true },
-    ],
+    media: {
+      open: "看设计展示板",
+      label: "2025 年的项目展示板",
+      note: ["这是界面设计和技术方案的展示图，不是已上线功能的截图。"],
+      picture: art.sipssober,
+      alt: "深紫色的项目展示板，有灵感探索和添加原料两个界面设计、项目背景、技术方案和口味图谱。",
+    },
   },
 ]
 
