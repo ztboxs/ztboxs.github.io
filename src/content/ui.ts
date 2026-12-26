@@ -40,6 +40,10 @@ export const ui = {
   methods: "工作方式",
   together: "协作方式",
 
+  // 装了访客统计才显示。
+  counted:
+    "本站用 Umami 统计访问来源、设备和点击，不用 Cookie，也不记录姓名、联系方式和输入的内容。",
+
   direct: "直接联系",
   wechat: (id: string) => `微信 ${id}，点一下复制`,
   copied: (id: string) => `已复制 ${id}`,

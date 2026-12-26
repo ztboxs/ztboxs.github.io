@@ -4,10 +4,12 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react"
 import { Loading } from "@/components/explore/loading"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
 import { LanguageLink } from "@/components/site/language-link"
-import { book, controls, picker } from "@/content/story"
+import { book, chapters, controls, picker } from "@/content/story"
 import { sound } from "@/content/story-later"
+import { tally } from "@/content/tally"
 import { ui } from "@/content/ui"
-import { game, useGameStore } from "@/stores/game-store"
+import { count } from "@/lib/tally"
+import { game, reached, useGameStore } from "@/stores/game-store"
 import { useWorldStore } from "@/stores/world-store"
 
 import { ChapterList } from "./chapter-list"
@@ -24,6 +26,7 @@ export function GameView() {
   const giveUp = useWorldStore((state) => state.giveUp)
   // Until the scene is there, nothing has begun to load.
   const [here, setHere] = useState(false)
+  useProgress()
   const arrived = useCallback(() => setHere(true), [])
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#d4e9f3] select-none">
@@ -74,6 +77,19 @@ export function GameView() {
       <Elsewhere />
     </div>
   )
+}
+
+// How far visitors get, once they have read the word beforehand.
+function useProgress() {
+  const step = useGameStore((state) => state.step)
+  const told = useGameStore((state) => state.told)
+  useEffect(() => {
+    count(tally.game)
+    if (!told) return
+    const chapter = chapters.findLast(({ from }) => reached(from, step))
+    if (chapter) count(tally.chapter(chapter.id))
+    if (step === "free") count(tally.ending)
+  }, [step, told])
 }
 
 function SoundButton() {

@@ -4,7 +4,9 @@ import { ExploreView } from "@/components/explore/explore-view"
 import { Cover } from "@/components/explore/cover"
 import { ReadingPage } from "@/components/reading/reading-page"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
+import { tally } from "@/content/tally"
 import { ui } from "@/content/ui"
+import { count } from "@/lib/tally"
 import { gameInAddress, useWorldStore } from "@/stores/world-store"
 
 // Brings in three.js, which the reading page has no use for.
@@ -42,6 +44,11 @@ export function App() {
     window.addEventListener("popstate", move)
     return () => window.removeEventListener("popstate", move)
   }, [playing])
+
+  useEffect(() => {
+    if (!handheld && !webgl) count(tally.noIsland)
+    else if (broken) count(tally.brokenIsland)
+  }, [broken])
 
   if (webgl && mode === "world")
     return playing ? (

@@ -4,7 +4,9 @@ import { Chapter } from "@/components/site/chapter"
 import { Paragraphs } from "@/components/site/facts"
 import { credits, modelCredits } from "@/content/art"
 import { contact, profile } from "@/content/site"
+import { tally } from "@/content/tally"
 import { ui } from "@/content/ui"
+import { count, counting } from "@/lib/tally"
 
 export function Contact() {
   return (
@@ -52,6 +54,7 @@ function CopyWechat() {
   const [copied, setCopied] = useState(false)
   const offer = ui.wechat(profile.wechat)
   const copy = async () => {
+    count(tally.wechat)
     try {
       await navigator.clipboard.writeText(profile.wechat)
       setCopied(true)
@@ -85,6 +88,7 @@ function Credits() {
       <p>
         © {new Date().getFullYear()} {profile.name}
       </p>
+      {counting && <p>{ui.counted}</p>}
       {credits.map((line) => (
         <p key={line}>{line}</p>
       ))}

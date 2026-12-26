@@ -19,7 +19,11 @@ export function Explorations() {
           </div>
           {item.media && (
             <div className="mt-[2em]">
-              <MaterialViewer name={item.name} media={item.media} />
+              <MaterialViewer
+                id={item.id}
+                name={item.name}
+                media={item.media}
+              />
             </div>
           )}
         </article>

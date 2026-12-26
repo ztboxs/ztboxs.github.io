@@ -38,6 +38,9 @@ export const ui = {
   methods: "How I work",
   together: "Working with others",
 
+  counted:
+    "This site uses Umami to count where visits come from, the devices used and what is clicked. It sets no cookies and records no names, contact details or anything typed.",
+
   direct: "Write to me",
   wechat: (id: string) => `WeChat ${id}, click to copy`,
   copied: (id: string) => `Copied ${id}`,

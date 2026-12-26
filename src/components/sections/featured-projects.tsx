@@ -100,7 +100,11 @@ export function Project({
         <Paragraphs items={project.summary} />
         <div className="mt-[2em] flex flex-wrap items-center gap-x-7.5 gap-y-3">
           {project.media && (
-            <MaterialViewer name={project.name} media={project.media} />
+            <MaterialViewer
+              id={project.id}
+              name={project.name}
+              media={project.media}
+            />
           )}
           {project.visit && <VisitLink visit={project.visit} />}
           <CollapsibleTrigger className="group flex cursor-pointer items-center gap-2 text-base leading-12 font-semibold text-strong">

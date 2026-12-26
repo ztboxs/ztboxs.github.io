@@ -4,6 +4,8 @@ import { DirectContact } from "@/components/sections/contact"
 import { DoorPage } from "@/components/sections/door-page"
 import { Hero } from "@/components/sections/hero"
 import { doors, type DoorId } from "@/content/site"
+import { tally } from "@/content/tally"
+import { count } from "@/lib/tally"
 import { cn } from "@/lib/utils"
 
 import { startStage, type Stage, type Whereabouts } from "./stage"
@@ -55,6 +57,11 @@ export function ReadingPage({
     if (linked) running.arriveAt(linked.id)
     return () => running.stop()
   }, [])
+
+  // Far enough in to be reading, not only passing by the view.
+  useEffect(() => {
+    if (at.onGround) count(tally.door[at.door])
+  }, [at.onGround, at.door])
 
   // Props for a link to a door's page; the plain href keeps it a real link.
   const linkTo = (id: DoorId) => {

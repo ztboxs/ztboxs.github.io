@@ -10,7 +10,9 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import type { Media, Visit } from "@/content/site"
+import { tally } from "@/content/tally"
 import { ui } from "@/content/ui"
+import { count } from "@/lib/tally"
 
 const words = ui.material
 const strong =
@@ -27,9 +29,11 @@ export function VisitLink({ visit }: { visit: Visit }) {
 // What there is to see of a piece of work, in a dark room of its own: one
 // picture, or one film with its chapters.
 export function MaterialViewer({
+  id,
   name,
   media,
 }: {
+  id: string
   name: string
   media: Media
 }) {
@@ -40,6 +44,7 @@ export function MaterialViewer({
         // Closing an enlarged picture leads back to the room first.
         if (!open && large) details.cancel()
         setLarge(false)
+        if (open) count(tally.open(id))
       }}
     >
       <DialogTrigger className={strong}>
@@ -57,7 +62,7 @@ export function MaterialViewer({
           className="fixed inset-0 z-50 grid overflow-y-auto bg-[#152a2e] transition-[clip-path] duration-500 ease-door outline-none [clip-path:inset(0)] data-ending-style:[clip-path:inset(0_49.8%)] data-starting-style:[clip-path:inset(0_49.8%)] max-md:grid-rows-[auto_1fr] md:grid-cols-[minmax(0,1fr)_minmax(270px,25vw)]"
         >
           {media.film ? (
-            <Film name={name} media={media} film={media.film} />
+            <Film id={id} name={name} media={media} film={media.film} />
           ) : (
             <>
               <Stage>
@@ -182,10 +187,12 @@ const chapterAt = ({ chapters = [] }: Film, time: number) =>
 // a chapter is clicked. Its player is spoken to by messages, so that a chapter
 // can be reached without loading it again.
 function Film({
+  id,
   name,
   media,
   film,
 }: {
+  id: string
   name: string
   media: Media
   film: Film
@@ -212,6 +219,7 @@ function Film({
   }, [film])
 
   const play = (at: number) => {
+    count(tally.play(id))
     if (ready.current) {
       send({ event: "command", func: "seekTo", args: [at, true] })
       send({ event: "command", func: "playVideo", args: [] })

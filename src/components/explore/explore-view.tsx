@@ -4,7 +4,9 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
 import { LanguageLink } from "@/components/site/language-link"
 import { doorAt, doors, hero, profile } from "@/content/site"
+import { tally } from "@/content/tally"
 import { ui } from "@/content/ui"
+import { count } from "@/lib/tally"
 import { useWorldStore } from "@/stores/world-store"
 
 import { Cover } from "./cover"
@@ -58,6 +60,7 @@ function useAddress() {
   const setFocus = useWorldStore((state) => state.setFocus)
   useEffect(() => {
     const target = doors.find(({ id }) => id === focus)?.target
+    if (focus) count(tally.door[focus])
     const hash = target ? `#${target}` : ""
     if (location.hash !== hash)
       history.replaceState(null, "", location.pathname + location.search + hash)
