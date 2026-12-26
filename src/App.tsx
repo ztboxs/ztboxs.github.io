@@ -1,10 +1,10 @@
-import { useReducedMotion } from "motion/react"
-import { lazy, Suspense, useEffect, useSyncExternalStore } from "react"
+import { lazy, Suspense, useEffect } from "react"
 
 import { ExploreView } from "@/components/explore/explore-view"
 import { Cover } from "@/components/explore/cover"
 import { ReadingPage } from "@/components/reading/reading-page"
 import { FallbackBoundary } from "@/components/site/fallback-boundary"
+import { ui } from "@/content/ui"
 import { gameInAddress, useWorldStore } from "@/stores/world-store"
 
 // Brings in three.js, which the reading page has no use for.
@@ -12,28 +12,26 @@ const GameView = lazy(() =>
   import("@/components/game/game-view").then((m) => ({ default: m.GameView }))
 )
 
-function supportsWebGL() {
-  try {
-    const canvas = document.createElement("canvas")
-    return Boolean(canvas.getContext("webgl2"))
-  } catch {
-    return false
-  }
-}
+// Phones and tablets: no keyboard, and too much to download. A computer with a
+// touch screen isn't one of them, whatever it says about its pointer, and an
+// iPad calls itself a Mac.
+const { userAgent, maxTouchPoints } = navigator
+const handheld =
+  !/Windows/.test(userAgent) &&
+  (/Android|iPhone|iPad|iPod|Mobile|Tablet/.test(userAgent) ||
+    (/Macintosh/.test(userAgent) && maxTouchPoints > 1) ||
+    matchMedia("(hover: none) and (pointer: coarse)").matches)
 
-const noop = () => () => {}
+// Asked once: every answer takes one of the few contexts a page may have.
+const webgl =
+  !handheld && Boolean(document.createElement("canvas").getContext("webgl2"))
 
-// Phones and tablets: no mouse, no keyboard, and too much to download.
-const touchOnly = matchMedia("(hover: none) and (pointer: coarse)").matches
 export function App() {
   const mode = useWorldStore((state) => state.mode)
   const playing = useWorldStore((state) => state.playing)
   const setMode = useWorldStore((state) => state.setMode)
-  const webgl = useSyncExternalStore(noop, supportsWebGL, () => false)
-  const reduceMotion = useReducedMotion()
-  // The island needs WebGL 2, a mouse and motion; everyone else gets the
-  // plain page.
-  const canExplore = webgl && !reduceMotion && !touchOnly
+  const broken = useWorldStore((state) => state.broken)
+  const giveUp = useWorldStore((state) => state.giveUp)
 
   // Going back or forward in the browser. The game leaves the light and the
   // weather behind on the island, so the page starts afresh.
@@ -45,9 +43,9 @@ export function App() {
     return () => window.removeEventListener("popstate", move)
   }, [playing])
 
-  if (canExplore && mode === "world")
+  if (webgl && mode === "world")
     return playing ? (
-      <FallbackBoundary onError={() => setMode("read")}>
+      <FallbackBoundary onError={giveUp}>
         <Suspense fallback={<Cover />}>
           <GameView />
         </Suspense>
@@ -60,7 +58,17 @@ export function App() {
     history.replaceState(null, "", location.pathname)
     setMode("world")
   }
-  return <ReadingPage onIsland={canExplore ? toIsland : undefined} />
+  // On a computer nobody should have to guess where the game has gone.
+  const missing = handheld
+    ? undefined
+    : !webgl
+      ? ui.noIsland
+      : broken
+        ? ui.brokenIsland
+        : undefined
+  return (
+    <ReadingPage onIsland={webgl ? toIsland : undefined} missing={missing} />
+  )
 }
 
 export default App

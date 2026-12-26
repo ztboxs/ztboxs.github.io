@@ -11,10 +11,13 @@ type WorldState = {
   focus: DoorId | null
   // The opening page beside the island. Folding it away leaves the view.
   intro: boolean
+  // The island failed to load or stopped working, and the page took its place.
+  broken: boolean
   setMode: (mode: WorldState["mode"]) => void
   setFocus: (door: DoorId | null) => void
   dismissIntro: () => void
   startGame: () => void
+  giveUp: () => void
 }
 
 export const gameInAddress = () =>
@@ -31,7 +34,9 @@ export const useWorldStore = create<WorldState>()((set) => ({
   playing: gameInAddress(),
   focus: linked,
   intro: !linked,
-  setMode: (mode) => set({ mode, focus: null }),
+  broken: false,
+  setMode: (mode) => set({ mode, focus: null, broken: false }),
+  giveUp: () => set({ mode: "read", focus: null, broken: true }),
   setFocus: (focus) => set(focus ? { focus, intro: false } : { focus }),
   dismissIntro: () => set({ intro: false }),
   startGame: () => {

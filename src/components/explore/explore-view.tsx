@@ -24,7 +24,7 @@ const wide = () => matchMedia("(min-width: 768px)").matches
 export function ExploreView() {
   const intro = useWorldStore((state) => state.intro)
   const focus = useWorldStore((state) => state.focus)
-  const setMode = useWorldStore((state) => state.setMode)
+  const giveUp = useWorldStore((state) => state.giveUp)
   useAddress()
   // The door that opens with the download stands in what the words leave free.
   const beside = intro
@@ -33,7 +33,7 @@ export function ExploreView() {
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#d4e9f3]">
       {/* Without the island there is still the page with every word. */}
-      <FallbackBoundary onError={() => setMode("read")}>
+      <FallbackBoundary onError={giveUp}>
         <Suspense fallback={null}>
           <WorldScene />
         </Suspense>

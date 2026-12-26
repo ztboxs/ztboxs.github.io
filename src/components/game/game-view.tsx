@@ -21,12 +21,13 @@ const GameScene = lazy(() => import("./game-scene"))
 // The island as a game.
 export function GameView() {
   const setMode = useWorldStore((state) => state.setMode)
+  const giveUp = useWorldStore((state) => state.giveUp)
   // Until the scene is there, nothing has begun to load.
   const [here, setHere] = useState(false)
   const arrived = useCallback(() => setHere(true), [])
   return (
     <div className="fixed inset-0 overflow-hidden bg-[#d4e9f3] select-none">
-      <FallbackBoundary onError={() => setMode("read")}>
+      <FallbackBoundary onError={giveUp}>
         <Suspense fallback={null}>
           <GameScene onHere={arrived} />
         </Suspense>

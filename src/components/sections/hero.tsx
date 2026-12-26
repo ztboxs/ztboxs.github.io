@@ -13,6 +13,7 @@ type HeroProps = {
   onLook: (door: DoorId) => void
   linkTo: (door: DoorId) => React.ComponentProps<"a">
   onIsland?: () => void
+  missing?: string
 }
 
 // The room: who this is, and four places the one door can open onto.
@@ -25,6 +26,7 @@ export function Hero({
   onLook,
   linkTo,
   onIsland,
+  missing,
 }: HeroProps) {
   return (
     <section
@@ -75,6 +77,11 @@ export function Hero({
             </a>
           ))}
         </nav>
+        {missing && (
+          <p className="mt-4 max-w-[33em] text-[15px] leading-[1.8]">
+            {missing}
+          </p>
+        )}
         {onIsland && (
           <button
             type="button"

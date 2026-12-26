@@ -12,7 +12,14 @@ import { TopBar } from "./top-bar"
 // Every word on one scrolling page. It starts in a dark room with one door
 // ajar; scrolling walks out through it, and each page is written on the light
 // of the place it belongs to.
-export function ReadingPage({ onIsland }: { onIsland?: () => void }) {
+export function ReadingPage({
+  onIsland,
+  missing,
+}: {
+  onIsland?: () => void
+  // Why the island isn't here, for those who could have seen it.
+  missing?: string
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const room = useRef<HTMLElement>(null)
   const words = useRef<HTMLDivElement>(null)
@@ -85,6 +92,7 @@ export function ReadingPage({ onIsland }: { onIsland?: () => void }) {
           onLook={(door) => stage.current?.turnTo(door)}
           linkTo={linkTo}
           onIsland={onIsland}
+          missing={missing}
         />
         {doors.map((door, i) => (
           <section

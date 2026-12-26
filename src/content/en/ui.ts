@@ -16,6 +16,10 @@ export const ui = {
   hint: "Drag to look around, scroll or pinch to zoom, click a glowing lantern to open its door",
   loading: (percent: number) => `The castle is walking over, ${percent}%`,
   toIsland: "Back to the island",
+  noIsland:
+    "3D graphics are switched off in this browser, so the island and the game can’t be shown. Search your browser’s settings for “graphics acceleration” or “hardware acceleration”, turn it on, restart the browser and come back.",
+  brokenIsland:
+    "The island didn’t open. The connection may have dropped. Reload the page to try again.",
   toTop: "Back to the start",
   sections: "Sections",
   where: "Where to go",
